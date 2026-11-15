@@ -94,7 +94,8 @@ export const POSTS: Post[] = [
     part: 2,
     title: 'Human on the loop, not in it',
     idea: "Approving every action an agent takes turns a person into a rubber stamp. A policy gate checks each action outside the model before it runs: on the warehouse agent, 291 approvals become 4 escalations, with nothing wrong let through. What it cannot catch (allowed but worse) and where it is weakest (reading the model's output), set against AWS's automated reasoning and Dogwood.",
-    status: 'draft',
+    status: 'published',
+    url: 'https://www.linkedin.com/pulse/human-loop-greg-dickason-mymse',
     tryIt: { label: 'gate the warehouse agent', href: './capstone.html?section=policy' },
   },
   {
