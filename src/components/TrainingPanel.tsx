@@ -574,7 +574,7 @@ export default function TrainingPanel() {
               Held-out accuracy sits near zero, then <span className="text-fuchsia-300">suddenly jumps</span>{' '}
               — the model <em>groks</em> the rule. Around the same time the digits 1–9 line up in order: it
               has learned the <em>concept</em> of order, which is why it now sorts lists it never trained on.
-              (Then see <em>which heads</em> do it in the Interpretability lab.)
+              (Then see <em>which heads</em> do it in the Research lab.)
             </p>
           </div>
         </div>

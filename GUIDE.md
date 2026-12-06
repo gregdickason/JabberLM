@@ -49,16 +49,16 @@ Both panels share **one** model. Train on the left, then inspect that same model
 
 ### The rest of the site
 
-Eight more pages sit behind the header links. The six teaching pages each have their own section
+The site opens on a map (`/`): one line of stops, simplest first. This playground (`playground.html`, "Train your own") is one of them. Eight more pages sit behind the header links. The six teaching pages each have their own section
 below.
 
 | page | what it is | section |
 |---|---|---|
-| **New to AI** (`explain.html`) | a no-maths explainer for people who *use* AI at work | [6](#6-new-to-ai--explainhtml) |
-| **How it works** (`learn.html`) | one example followed through a real model, step by step | [7](#7-how-it-works--learnhtml) |
-| **Tools & agents** (`harness.html`) | a model that calls tools, loops, gets hijacked, and reasons | [8](#8-tools--agents--harnesshtml) |
-| **Lab** (`lab.html`) | seventeen interpretability, training and limits demos | [9](#9-the-lab--labhtml) |
-| **Capstone** (`capstone.html`) | two agents you play with, then look inside | [10](#10-the-capstone--capstonehtml) |
+| **Quick genAI overview** (`explain.html`) | a no-maths explainer for people who *use* AI at work | [6](#6-new-to-ai--explainhtml) |
+| **What a transformer is** (`learn.html`) | one example followed through a real model, step by step | [7](#7-how-it-works--learnhtml) |
+| **Tools, agents & guardrails** (`harness.html`) | a model that calls tools, loops, gets hijacked, and reasons | [8](#8-tools--agents--harnesshtml) |
+| **Play an AI agent** (`capstone.html`) | two agents you play with, then look inside | [10](#10-the-capstone--capstonehtml) |
+| **Research lab** (`lab.html`) | seventeen interpretability, training and limits demos | [9](#9-the-lab--labhtml) |
 | **For teachers** (`teachers.html`) | session plans and embeddable demos | [11](#11-teaching-with-it--teachershtml) |
 
 Two reference pages sit alongside them: a **glossary** (`glossary.html`) for any term used here, and a

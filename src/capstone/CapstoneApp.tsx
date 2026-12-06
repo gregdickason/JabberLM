@@ -588,9 +588,9 @@ export default function CapstoneApp() {
           <p className="max-w-3xl text-[12px] leading-relaxed text-slate-400">These two agents touch every idea in the site:</p>
           <ul className="max-w-3xl space-y-1 text-[12px] text-slate-400">
             <li>• <b>Next-token prediction</b> — every move and every packing action is one character guessed after another; you met it on{' '}
-              <a className="text-fuchsia-300 hover:underline" href="./explain.html?section=prediction">New to AI §1</a></li>
+              <a className="text-fuchsia-300 hover:underline" href="./explain.html?section=prediction">the genAI overview, §1</a></li>
             <li>• <b>Attention</b> — packing depends on the whole order, the move on the whole board; you followed it through a real forward pass on{' '}
-              <a className="text-fuchsia-300 hover:underline" href="./learn.html?section=attention">How it works §3</a></li>
+              <a className="text-fuchsia-300 hover:underline" href="./learn.html?section=attention">What a transformer is, §3</a></li>
             <li>• <b>Generalisation</b> — the warehouse packs orders it never trained on, which is a learned rule and not a lookup; you watched that jump happen in{' '}
               <a className="text-fuchsia-300 hover:underline" href="./lab.html?tab=advanced-grokking">the lab's grokking demo</a></li>
             <li>• <b>The check layer</b> — a deterministic guard around a probabilistic model, which is the toggle you flipped at the top of this page; the same idea drives{' '}

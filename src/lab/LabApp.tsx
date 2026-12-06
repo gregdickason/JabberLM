@@ -119,7 +119,7 @@ export default function LabApp() {
   return (
     <div className="min-h-screen font-mono text-sm text-slate-200">
       <SiteNav current="lab">
-        <span className="hidden text-xs text-slate-400 sm:inline">Interpretability lab</span>
+        <span className="hidden text-xs text-slate-400 sm:inline">Research lab</span>
       </SiteNav>
 
       {/* model loader */}

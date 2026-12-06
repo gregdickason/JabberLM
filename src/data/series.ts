@@ -104,7 +104,7 @@ export const POSTS: Post[] = [
     title: 'The smallest possible transformer',
     idea: 'One mechanism the whole way up — and three lessons in one 90K model: memorise, hallucinate, generalise.',
     status: 'published',
-    tryIt: { label: 'sort 6 9 2 in the playground', href: './?dataset=sort' },
+    tryIt: { label: 'sort 6 9 2 in the playground', href: './playground.html?dataset=sort' },
   },
   {
     n: 2,
@@ -158,7 +158,7 @@ export const POSTS: Post[] = [
     title: 'Learning by being wrong',
     idea: 'Loss, gradients and the update rule — every number nudged a little, a few thousand times.',
     status: 'planned',
-    tryIt: { label: 'train one and watch the loss fall', href: './?tour=1' },
+    tryIt: { label: 'train one and watch the loss fall', href: './playground.html?tour=1' },
   },
   {
     n: 8,

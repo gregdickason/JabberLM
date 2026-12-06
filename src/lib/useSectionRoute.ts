@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { sectionFromUrl, sectionUrl, knownSection } from './sectionRoute'
+import { useEffect, useRef } from 'react'
+import { sectionFromUrl, sectionUrl, arrivalTarget, spyMayWrite } from './sectionRoute'
 import { resolveAnchor, type AnchorAliases } from './legacyAnchors'
 
 /**
@@ -19,12 +19,18 @@ import { resolveAnchor, type AnchorAliases } from './legacyAnchors'
  * part of the load pageview, which is what makes a blog post's "Try it →" countable.
  */
 export function useSectionRoute(ids: readonly string[], ready: unknown, aliases: AnchorAliases = {}) {
-  // Land a deep link, once the sections exist in the DOM.
+  // The URL the reader ARRIVED with, captured on first render — before the scroll-spy below can
+  // rewrite it. Re-landing from the live URL is what made a bare page jump to section 1.
+  const arrival = useRef<string | null>(null)
+  if (arrival.current === null) {
+    arrival.current = arrivalTarget(location.search, location.hash, ids, (id) => resolveAnchor(aliases, id))
+  }
+
+  // Land a deep link, once the sections exist in the DOM (re-run when `ready` changes so it
+  // lands correctly after the demos above the target hydrate).
   useEffect(() => {
-    const raw = sectionFromUrl(location.search, location.hash)
-    if (!raw) return
-    const id = resolveAnchor(aliases, raw)
-    if (!knownSection(ids, id)) return
+    const id = arrival.current
+    if (!id) return
     const raf = requestAnimationFrame(() => {
       document.getElementById(id)?.scrollIntoView({ block: 'start' })
     })
@@ -48,6 +54,7 @@ export function useSectionRoute(ids: readonly string[], ready: unknown, aliases:
           }
         }
         if (!best || bestRatio <= 0) return
+        if (!spyMayWrite(window.scrollY)) return
         if (sectionFromUrl(location.search, location.hash) === best) return
         history.replaceState(null, '', sectionUrl(location.pathname, best, location.search))
       },

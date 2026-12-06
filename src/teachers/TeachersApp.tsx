@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { SPINE, type SpineKey } from '../data/siteMap'
 import SiteNav from '../components/SiteNav'
 import { useHashScroll } from '../components/useHashScroll'
 import { DEMOS, demoOf, type Demo } from '../embed/demos'
@@ -33,7 +34,7 @@ const ROUTES = [
     label: 'A single demo',
     body: (
       <>
-        Open the <a className={a} href="./capstone.html">capstone</a> and play the tic-tac-toe agent, or
+        Open <a className={a} href="./capstone.html">Play an AI agent</a> and play the tic-tac-toe agent, or
         drop one embed into your slides. Enough to make one point: a model proposes, a harness checks.
       </>
     ),
@@ -43,11 +44,11 @@ const ROUTES = [
     label: 'A lecture',
     body: (
       <>
-        <a className={a} href="./explain.html">New to AI</a> (tokens, embeddings, why it makes things up),
+        <a className={a} href="./explain.html">Quick genAI overview</a> (tokens, embeddings, why it makes things up),
         ending on{' '}
         <a className={a} href="./explain.html?section=instruction">§5, “why it answers instead of continuing”</a>{' '}
         → <a className={a} href="./harness.html">Tools &amp; agents</a> §1 and §3 → the{' '}
-        <a className={a} href="./capstone.html">capstone</a> game. Talk over the explain page but{' '}
+        <a className={a} href="./capstone.html">tic-tac-toe agent</a>. Talk over the explain page but{' '}
         <b>run §5 live</b>: the same instruction goes to two models within 2,000 parameters of each
         other, and the one trained
         on plain text carries on writing — it answers a question nobody asked. That is the
@@ -60,11 +61,13 @@ const ROUTES = [
     label: 'A workshop',
     body: (
       <>
-        The full path: <a className={a} href="./explain.html">New to AI</a> →{' '}
-        <a className={a} href="./learn.html">How it works</a> →{' '}
-        <a className={a} href="./">Playground</a> (everyone trains a model) →{' '}
+        The full line, in the landing page’s order:{' '}
+        <a className={a} href="./explain.html">Quick genAI overview</a> →{' '}
+        <a className={a} href="./learn.html">What a transformer is</a> →{' '}
         <a className={a} href="./harness.html">Tools &amp; agents</a> →{' '}
-        <a className={a} href="./lab.html">Lab</a> → <a className={a} href="./capstone.html">Capstone</a>.
+        <a className={a} href="./capstone.html">Play an AI agent</a> →{' '}
+        <a className={a} href="./playground.html">Train your own</a> (everyone trains a model) →{' '}
+        <a className={a} href="./lab.html">Research lab</a>.
         Give the playground and the lab the most time — they are the parts people remember. If the room
         needs the pretraining → instruction-tuning → RLHF sequence, take{' '}
         <a className={a} href="./explain.html?section=instruction">explain §5</a> slowly on the way past:
@@ -75,51 +78,36 @@ const ROUTES = [
   },
 ]
 
-const PAGES = [
-  {
-    href: './explain.html',
-    name: 'New to AI',
-    mins: '10 min',
+// The per-page notes for a session leader. Names, links and times come from the site map
+// (src/data/siteMap.ts) in the order of the landing page's line, so they match the nav.
+const PAGE_NOTES: Record<SpineKey, { audience: string; moment: string }> = {
+  explain: {
     audience: 'no maths',
     moment: 'Type “strawberry” into the tokenizer demo and count the r’s the model can’t see.',
   },
-  {
-    href: './learn.html',
-    name: 'How it works',
-    mins: '15 min',
+  learn: {
     audience: 'some maths',
     moment: 'The number line: digits arrange themselves in order inside the model, unprompted.',
   },
-  {
-    href: './',
-    name: 'Playground',
-    mins: '5 min +',
-    audience: 'hands-on',
-    moment: 'Train on the sorting dataset and watch held-out accuracy sit flat, then jump.',
-  },
-  {
-    href: './harness.html',
-    name: 'Tools & agents',
-    mins: '10 min',
+  harness: {
     audience: 'practitioners',
     moment: '§1: untick “use the harness” and watch a fluent answer become a wrong one.',
   },
-  {
-    href: './lab.html',
-    name: 'Lab',
-    mins: 'explore',
+  capstone: {
+    audience: 'everyone',
+    moment: 'Turn the legal-move check off and let the agent break the game in two moves.',
+  },
+  playground: {
+    audience: 'hands-on',
+    moment: 'Train on the sorting dataset and watch held-out accuracy sit flat, then jump.',
+  },
+  lab: {
     audience: 'technical',
     moment:
       'Ablate the critical head and watch a learned skill collapse in real time. For a business-minded room the Limits group lands harder — in calibration, switch to the undertrained agent and click between three different boards: the nine confidence numbers do not change. A score that had been on screen for weeks meaning nothing.',
   },
-  {
-    href: './capstone.html',
-    name: 'Capstone',
-    mins: '10 min',
-    audience: 'everyone',
-    moment: 'Turn the legal-move check off and let the agent break the game in two moves.',
-  },
-]
+}
+const PAGES = SPINE.map((s) => ({ href: s.href, name: s.title, mins: s.minutes, ...PAGE_NOTES[s.key] }))
 
 // Deep links: every long page resolves `?section=<id>`, the lab `?tab=<slug>`. Listed here in
 // full because a session leader building a deck needs the actual ids, not the idea of them.

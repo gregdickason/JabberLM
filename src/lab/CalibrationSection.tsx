@@ -353,7 +353,7 @@ export default function CalibrationSection({ embed = false }: { embed?: boolean 
           counts as any.
         </p>
         <p className="text-slate-500">
-          Method: the agent's own decision, read as the capstone reads it — one forward pass, a
+          Method: the agent's own decision, read as the game reads it — one forward pass, a
           softmax over the nine cell tokens. "Optimal" comes from the same minimax oracle it was
           trained against. Figures are the full sweep of all {CALIBRATION.strong.n.toLocaleString()}{' '}
           non-terminal positions, cached in{' '}

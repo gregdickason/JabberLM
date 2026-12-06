@@ -64,14 +64,6 @@ export default function HarnessApp() {
           <code className="font-mono text-slate-300">sum(6&nbsp;9&nbsp;2)</code>. JavaScript computes{' '}
           <code className="font-mono text-slate-300">17</code>.
         </p>
-        <p className="mt-3 text-[13px] leading-relaxed text-slate-400">
-          There is a rule underneath this whole page. <b>A model does the same amount of work on every
-          question, however hard the question is.</b> One pass through the model costs a fixed number of
-          operations, set by the size of the input and the size of the model, and the difficulty of what
-          you asked does not enter into it. So anything that needs more computation than one pass can
-          hold has to be broken into pieces the model can do, or handed to something whose effort grows
-          with the problem. That is what a harness is for.
-        </p>
         <p className="mt-3 text-[11px] text-slate-400">{status || 'model loaded — try an instruction below'}</p>
       </div>
 
@@ -136,7 +128,7 @@ export default function HarnessApp() {
               value as well, and the price is that the job stops and waits for a person. The full version,
               on an agent with many more actions, is the{' '}
               <a className="text-fuchsia-300 hover:underline" href="./capstone.html?section=policy">policy gate</a>{' '}
-              on the capstone. Models trained on natural language are easier to hijack this way than this
+              on the Play an AI agent page. Models trained on natural language are easier to hijack this way than this
               one. The mechanism is the same.
             </Callout>
 
@@ -146,12 +138,20 @@ export default function HarnessApp() {
 
           <Section n={6} id="where-this-leaves-you" title="Where this leaves you">
             <p>
+              There is a rule underneath this whole page. <b>A model does the same amount of work on every
+              question, however hard the question is.</b> One pass through the model costs a fixed number of
+              operations, set by the size of the input and the size of the model, and the difficulty of what
+              you asked does not enter into it. So anything that needs more computation than one pass can
+              hold has to be broken into pieces the model can do, or handed to something whose effort grows
+              with the problem. That is what a harness is for.
+            </p>
+            <p>
               A harness does three separable jobs, all three on this page: it <b>checked</b> what the
               model produced, it <b>ran the tool</b> the model asked for, and in the adder it{' '}
               <b>held the state</b> the model could not. Most systems need all three.
             </p>
             <p>
-              The fixed-work rule from the top of the page decides where each job has to live. Checking
+              That fixed-work rule decides where each job has to live. Checking
               belongs outside the model for the same reason computing does: verifying an answer is
               often at least as much work as producing it, and a second model asked to review the first
               has exactly the same fixed budget and exactly the same blind spot. A review by another
@@ -174,7 +174,7 @@ export default function HarnessApp() {
               This tool-caller was trained in the browser's own engine on{' '}
               <code>instruction =&gt; tool(args) = result</code> lines (single- and two-step). See the{' '}
               <a className="text-sky-400 hover:underline" href="./learn.html">how-it-works</a> page for the
-              model itself, or the <a className="text-sky-400 hover:underline" href="./">playground</a> to
+              model itself, or the <a className="text-sky-400 hover:underline" href="./playground.html">playground</a> to
               train one.
             </footer>
           </Section>

@@ -107,11 +107,36 @@ would wreck the back button. Demos read their example from the URL via `src/lib/
 (`?prompt=`, `?list=`, `?a=&b=`, `?word=`, `?basket=`, `?ex=`, `?query=`); every parser falls back
 to the demo's default rather than erroring, and the same params work on embeds.
 
-The app is **ten pages** (each its own `main.tsx`): the live playground (`index.html`), a no-maths
-"New to AI" explainer (`explain.html` → `src/explain/`), a guided "how a transformer works" walk
-(`learn.html` → `src/learn/`), an interpretability lab (`lab.html` → `src/lab/`), a **tool use &
-harness** demo (`harness.html` → `src/harness/`), and the **capstone** warehouse-agent
-(`capstone.html` → `src/capstone/`), a **For teachers** reference (`teachers.html` →
+**The front door is a MAP, not the playground** (`index.html` → `src/map/`). One line down the page,
+simplest stop first, stops alternating sides (a single left-hand line on a phone), each card a
+promise + time + "for …" + 2-5 branch links into that page's sections/tabs. The six stops, their
+names, links, times and branches live in **`src/data/siteMap.ts` (`SPINE`)** — the single source the
+map, `SiteNav` (order, labels, "Next →") and the teachers page's per-page table all read, so they
+cannot drift (they had: a popup said ~10 min where the nav said 20). Order: **Quick genAI overview**
+(explain) → **What a transformer is** (learn) → **Tools, agents & guardrails** (harness) → **Play an
+AI agent** (capstone) → **Train your own** (playground) → **Research lab** (lab). Agents sit ABOVE the
+training dashboard on purpose: most visitors came for agents; training is the hobbyist's stop. Teachers
+/ series / glossary / guide / GitHub are `REFERENCES` — under the nav's "More", off the line, never a
+"Next". Map clicks carry `?from=map` (analytics only; `sectionUrl` strips it so copied links stay
+clean). No demo above the line: one there pushed stop 1 below the fold. Rationale and the open
+questions: `docs/ENTRY-FLOW-plan.md`.
+**The playground lives at `playground.html`** (it was `/`). The welcome popup is gone. `index.html`
+has an inline pre-render script forwarding `/?tour=`, `/?dataset=`, `/?prompt=` to
+`/playground.html` — published blog links depend on it; keep it. In-site links to the playground
+must say `./playground.html`, never `./`.
+**Teaching pages open on their first demo.** Rigour stays, one step down: explain's provenance is
+collapsed, learn's parameters-vs-activations is a collapsed "what the numbers in the grids are",
+and the harness's fixed-compute-per-pass argument closes the page in §6 rather than opening it.
+**Deep-link landing uses the ARRIVAL URL** (`arrivalTarget` in `src/lib/sectionRoute.ts`, captured on
+first render in `useSectionRoute`). It used to re-read the live URL when the model loaded — after the
+scroll-spy had already written `?section=<first>` — so a bare `explain.html` jumped past its own
+intro. The spy also does not write while `scrollY === 0` (`spyMayWrite`).
+
+The app is **eleven pages** (each its own `main.tsx`): the map (`index.html`), the live playground
+(`playground.html`, `src/App.tsx`), the genAI overview (`explain.html` → `src/explain/`), "what a
+transformer is" (`learn.html` → `src/learn/`), the research lab (`lab.html` → `src/lab/`), tools,
+agents & guardrails (`harness.html` → `src/harness/`), "play an AI agent" — still `capstone` in code
+and URLs (`capstone.html` → `src/capstone/`), a **For teachers** reference (`teachers.html` →
 `src/teachers/`), the **glossary** (`glossary.html` → `src/glossary/`, one definition per term from
 `src/data/glossary.ts`, per-term anchors, linked from first uses across the teaching pages), the
 **series** index (`series.html` → `src/series/`, the blog-post reading order from
@@ -119,8 +144,8 @@ harness** demo (`harness.html` → `src/harness/`), and the **capstone** warehou
 **embeddable demo shell** (`embed.html` → `src/embed/`); plus a generated
 long-form guide (`GUIDE.md` → `public/guide.html`) whose §1-5 cover the playground and §6-11 walk
 through each of the other pages (explain / learn / harness / lab / capstone / teachers+embeds). All but `embed` share one nav component,
-`src/components/SiteNav.tsx` (same destinations/order/labels, current page
-marked; each page passes its `current` key + a subtitle child).
+`src/components/SiteNav.tsx` (spine stops from `siteMap.ts`, "← Map", references under "More",
+current page marked; each page passes its `current` key + a subtitle child).
 
 **`teachers.html` also carries a written LESSON per embeddable demo** at `teachers.html?lesson=<id>`
 (`src/teachers/lessons.tsx`, a `Record<DemoId, Lesson>`; the demo table links to each as "how to
@@ -135,8 +160,8 @@ three session plans (15 min / 50 min / 2-3 hr), a per-page "the moment to point 
 reference, live-delivery notes (preload models; a loaded page survives a dropped connection), an
 "is this a real one?" section that answers both halves honestly, and MIT/credit. Its embed table is
 **generated from `src/embed/demos.ts`**, so adding a demo updates the teacher docs automatically —
-keep it that way. It is in `SiteNav`'s `LINKS` but deliberately **not** in its `ORDER`, so it never
-becomes a learner's "Next →" step (a `MINUTES` entry is still required — the type demands one).
+keep it that way. It is a `REFERENCES` entry in `siteMap.ts`, deliberately **not** on the `SPINE`, so it never
+becomes a learner's "Next →" step.
 
 **`embed.html` is for lecturers/trainers/presenters** putting one demo into *their* site: `?demo=<id>`
 selects it (`src/embed/demos.ts` — the pure, unit-tested registry; `EmbedApp.tsx` maps id → component),
@@ -518,8 +543,8 @@ corpora live in **`src/data/tasks.ts`** (`buildSortCorpus`, `buildEquationCorpus
 ```bash
 npm run dev          # vite dev server (also renders GUIDE.md -> public/guide.html)
 npm run test         # vitest: gradient checks + model/trainer/persist
-npm run build        # tsc -b && vite build (9 pages: index/explain/learn/lab/harness/capstone/
-                     #                          teachers/embed/guide)
+npm run build        # tsc -b && vite build (map/playground/explain/learn/lab/harness/capstone/
+                     #                  teachers/glossary/series/embed, + guide)
 npm run gen:multitask # retrain the bundled three-skill model -> public/multitask-model.json
 npm run gen:moe       # retrain the Mixture-of-Experts model  -> public/moe-model.json
 npm run gen:harness   # retrain the tool-calling model        -> public/harness-model.json

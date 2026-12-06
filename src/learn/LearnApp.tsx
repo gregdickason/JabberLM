@@ -171,13 +171,21 @@ export default function LearnApp() {
           example is <code className="font-mono text-slate-300">{EXAMPLE.trim()}</code>, because sorting is a task
           this model genuinely <em>learns</em> (Act 2).
         </p>
-        <p className="mt-3 text-[13px] leading-relaxed text-slate-400">
-          Two kinds of number fill those grids. A <Gloss id="parameter">parameter</Gloss> is a number that
-          training chose and then left in place: one cell of one weight matrix. An activation is a number
-          this particular example produced on its way through. This model holds{' '}
-          {fmt(MODEL_STATS.params)} parameters, and training is the whole business of nudging every one of
-          them a little at a time.
-        </p>
+        <details className="group mt-3 rounded border border-slate-800 bg-slate-900/40 px-2 py-1.5">
+          <summary className="cursor-pointer select-none list-none text-[12px] text-slate-400 hover:text-slate-200 [&::-webkit-details-marker]:hidden">
+            <span className="mr-1 font-mono text-slate-400 group-open:hidden">+</span>
+            <span className="mr-1 hidden font-mono text-slate-400 group-open:inline">−</span>
+            what the numbers in the grids are
+          </summary>
+          <p className="mt-2 text-[12px] leading-relaxed text-slate-300">
+            Two kinds of number fill those grids. A <Gloss id="parameter">parameter</Gloss> is a number that
+            training chose and then left in place: one cell of one weight matrix. An activation is a number
+            this particular example produced on its way through. This model holds{' '}
+            {fmt(MODEL_STATS.params)} parameters, and training is the whole business of nudging every one of
+            them a little at a time.
+        
+          </p>
+        </details>
         <p className="mt-3 text-[11px] text-slate-400">running on: {status}</p>
       </div>
 
@@ -393,7 +401,7 @@ export default function LearnApp() {
               </a>
               . To watch the <em>full</em> forward <strong>and</strong> backward pass at the matrix level,
               open <strong>Step Through</strong> in the{' '}
-              <a className="text-sky-300 underline" href="./">
+              <a className="text-sky-300 underline" href="./playground.html">
                 playground
               </a>
               .
@@ -418,7 +426,7 @@ export default function LearnApp() {
               reads eight of its scores. That turns out to make less difference than you would expect,
               and the place it does make a difference is{' '}
               <a className="text-sky-300 underline" href="./capstone.html?section=embedded">
-                measured on the capstone
+                measured on the tic-tac-toe agent page
               </a>
               .
             </Callout>
@@ -444,7 +452,7 @@ export default function LearnApp() {
             </p>
             <p>
               None of that has to be taken on trust. In the{' '}
-              <a className="text-sky-300 underline" href="./">
+              <a className="text-sky-300 underline" href="./playground.html">
                 playground
               </a>
               , <strong>⇄ Step Through</strong> walks one training step matrix by matrix, forwards and then
@@ -492,7 +500,7 @@ export default function LearnApp() {
             )}
             <Callout title="See it happen live">
               The leap itself only happens <em>during</em> training, so it's worth seeing live: in the{' '}
-              <a className="text-sky-300 underline" href="./">
+              <a className="text-sky-300 underline" href="./playground.html">
                 playground
               </a>
               , hit <strong>✨ Guide me</strong> and watch the held-out accuracy sit flat… then jump. The
@@ -587,7 +595,7 @@ export default function LearnApp() {
               That's the whole arc: text → vectors → attention + MLP → a next-character guess; trained by
               loss and gradients until concepts <em>grok</em>; scaled up until rich features emerge; and
               adapted cheaply with fine-tuning. Now go{' '}
-              <a className="text-sky-300 underline" href="./">
+              <a className="text-sky-300 underline" href="./playground.html">
                 poke the real thing
               </a>
               .

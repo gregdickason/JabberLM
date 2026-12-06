@@ -844,7 +844,7 @@ export const LESSONS: Record<DemoId, Lesson> = {
       <>
         Both tic-tac-toe agents, swept over all <b>4,520</b> non-terminal positions. The number
         under test is the agent's own confidence in the move it chose — one forward pass, a softmax
-        over the nine cell tokens, the probability on its top pick. Exactly the number the capstone
+        over the nine cell tokens, the probability on its top pick. Exactly the number the game
         has been displaying next to every move it makes. "Optimal" comes from the same minimax
         oracle the agents were trained against, so the scoring is not a second opinion.
       </>

@@ -386,7 +386,7 @@ export const TERMS: Term[] = [
     term: 'Check layer',
     group: 'Agents and tools',
     short:
-      'The part of the harness that validates what the model proposed before anything acts on it. On the capstone you can switch it off and watch the game break.',
+      'The part of the harness that validates what the model proposed before anything acts on it. In the tic-tac-toe game you can switch it off and watch the game break.',
     see: { label: 'switch it off', href: './capstone.html?section=play' },
   },
   {

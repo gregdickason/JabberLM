@@ -14,21 +14,22 @@ memorisation vs generalisation vs hallucination. See "The built-in model" below.
 Everything is written from scratch in TypeScript: a tiny tensor + reverse-mode autograd engine, the
 transformer, the optimizer, and the visualizations. Every number on screen is one you can trace back to the math.
 
-It's a **ten-page teaching site**, so different readers can start where they're comfortable:
+It's a teaching site that opens on a **map** (`index.html`): one line down the page, simplest stop first, each
+with branches into the deeper parts (order and labels in `src/data/siteMap.ts`). The stops:
 
-- **Playground** (`index.html`) — train live and inspect every internal (the main app).
-- **New to AI** (`explain.html`) — a no-maths explainer of how these models answer, vary, cost, and go
+- **Train your own** (`playground.html`) — train live and inspect every internal.
+- **Quick genAI overview** (`explain.html`) — a no-maths explainer of how these models answer, vary, cost, and go
   wrong, for people who *use* AI at work — with live demos of tokenization (real GPT-4 subword splits),
   word embeddings, retrieval (RAG), and quantisation.
-- **How a transformer works** (`learn.html`) — a guided walk that follows one example through a real
+- **What a transformer is** (`learn.html`) — a guided walk that follows one example through a real
   model: tokens → vectors → attention → next-character guess, then watch it grok.
-- **Interpretability lab** (`lab.html`) — neurons, attention heads, head ablation, dictionary learning
+- **Research lab** (`lab.html`) — neurons, attention heads, head ablation, dictionary learning
   (SAE), activation steering, **Mixture of Experts**, and a live **advanced grokking** demo.
-- **Tool use & a tiny harness** (`harness.html`) — a tiny model that doesn't compute answers but emits
+- **Tools, agents & guardrails** (`harness.html`) — a tiny model that doesn't compute answers but emits
   **tool calls**, which a small JS **harness** parses and runs. The model that hallucinates arithmetic
   elsewhere becomes always-right here, because the harness does the maths. It also demonstrates **prompt
   injection** — an attacker-controlled tool result hijacking the agent loop — and the mitigation.
-- **Capstone** (`capstone.html`) — two agents you play with and then look inside: a tic-tac-toe agent
+- **Play an AI agent** (`capstone.html`) — two agents you play with and then look inside: a tic-tac-toe agent
   (two same-size bundles, one undertrained and one well-trained) and a relational warehouse packer.
 - **For teachers** (`teachers.html`) — session plans, a per-page "moment to point at", the embed
   reference, and a written lesson for every embeddable demo.
@@ -98,7 +99,7 @@ per-token gate heatmaps, expert specialisation, and expert ablation.
   - **KV cache** — the key/value cache as a grid, with reused-vs-recomputed status and the
     (~quadratic) compute saved.
   - **Sliding window** — recompute the attention mask live and see which tokens fall out of view.
-- **Interpretability lab** (`lab.html`) — reverse-engineer what the model learned, not just its outputs:
+- **Research lab** (`lab.html`) — reverse-engineer what the model learned, not just its outputs:
   - **Neurons** & **attention heads** — top-activating contexts and head roles (induction / previous-token).
   - **Head ablation** — knock out heads and watch which *skill* breaks (sorting lives in one layer, poems
     in another) — a hands-on look at specialisation and polysemanticity.

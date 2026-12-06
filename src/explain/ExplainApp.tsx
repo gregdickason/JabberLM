@@ -55,33 +55,33 @@ const TOC: { group: string; items: [string, string][] }[] = [
   { group: 'For decision-makers', items: [['cost', 'Cost'], ['inference', 'Inference economics'], ['governance', 'What to ask']] },
 ]
 function ContentsNav() {
+  // Three compact lines rather than a three-column box: the box pushed the first demo below
+  // the fold on a laptop. Same groups, same links.
   return (
-    <nav className="mx-auto max-w-2xl px-4 py-4" aria-label="Contents">
-      <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-3">
-        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">On this page</div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {TOC.map((g) => (
-            <div key={g.group}>
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{g.group}</div>
-              <ul className="mt-0.5 space-y-0.5">
-                {g.items.map(([id, label]) => (
-                  <li key={id}>
-                    <a
-                      href={`?section=${id}`}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        pushSection(id)
-                      }}
-                      className="text-[12px] text-sky-400 hover:underline"
-                    >
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+    <nav className="mx-auto max-w-2xl px-4 pb-2" aria-label="Contents">
+      <div className="space-y-0.5 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2">
+        {TOC.map((g) => (
+          <div key={g.group} className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
+            <span className="w-36 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              {g.group}
+            </span>
+            {g.items.map(([id, label], i) => (
+              <span key={id}>
+                {i > 0 && <span className="mr-2 text-slate-600">·</span>}
+                <a
+                  href={`?section=${id}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    pushSection(id)
+                  }}
+                  className="text-sky-400 hover:underline"
+                >
+                  {label}
+                </a>
+              </span>
+            ))}
+          </div>
+        ))}
       </div>
     </nav>
   )
@@ -120,7 +120,7 @@ export default function ExplainApp() {
       </SiteNav>
 
       {/* hero / intro */}
-      <div className="mx-auto max-w-2xl px-4 py-8">
+      <div className="mx-auto max-w-2xl px-4 pb-4 pt-6">
         <p className="text-lg leading-relaxed text-slate-200">
           A real AI language model, running entirely in your browser — explained without any maths, for
           people who <span className="text-fuchsia-300">use</span> these tools at work.
@@ -454,7 +454,7 @@ export default function ExplainApp() {
 
           <footer className="mx-auto max-w-2xl border-t border-slate-800 px-4 py-8 text-[11px] text-slate-400">
             The maths — attention, training, gradients — is in the{' '}
-            <a className="text-sky-400 hover:underline" href="./">
+            <a className="text-sky-400 hover:underline" href="./playground.html">
               playground
             </a>
             . Built by{' '}

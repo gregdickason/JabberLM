@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import ConfigSidebar, { PRESETS } from './components/ConfigSidebar'
 import TrainingPanel from './components/TrainingPanel'
 import InferencePanel from './components/InferencePanel'
@@ -7,8 +7,6 @@ import SiteNav from './components/SiteNav'
 import { useStore } from './state/store'
 import { TEXT_SAMPLES } from './data/jabberwocky'
 import { openGuide } from './guide'
-
-const MODE_KEY = 'jabberlm-mode-chosen'
 
 // The "Train a model & watch it grok" walkthrough — points at each element in turn.
 const TRAIN_TOUR: TourStep[] = [
@@ -77,7 +75,7 @@ const TRAIN_TOUR: TourStep[] = [
       <>
         Open these tabs to see the internals (attention, residuals, logits) — or visit the{' '}
         <a className="text-fuchsia-300 underline" href="./lab.html">
-          Interpretability lab
+          Research lab
         </a>{' '}
         to find <i>which heads</i> do the sorting.
       </>
@@ -91,75 +89,18 @@ export default function App() {
   const setTrainingText = useStore((s) => s.setTrainingText)
   const setModelConfig = useStore((s) => s.setModelConfig)
   const pretrainedActive = useStore((s) => s.pretrainedActive)
-  const [chooseMode, setChooseMode] = useState(() => {
-    try {
-      return localStorage.getItem(MODE_KEY) !== '1'
-    } catch {
-      return true // storage blocked (private mode) — still show the intro
-    }
-  })
-  const dismissChooser = () => {
-    try {
-      localStorage.setItem(MODE_KEY, '1')
-    } catch {
-      /* ignore */
-    }
-    setChooseMode(false)
-  }
-
-  // Accessible modal: trap focus inside the welcome dialog, close on Escape, and
-  // restore focus to wherever it was when the dialog opened.
-  const dialogRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!chooseMode) return
-    const node = dialogRef.current
-    if (!node) return
-    const prevFocused = document.activeElement as HTMLElement | null
-    const focusables = () =>
-      Array.from(
-        node.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-      ).filter((el) => el.offsetParent !== null)
-    focusables()[0]?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        dismissChooser()
-        return
-      }
-      if (e.key !== 'Tab') return
-      const items = focusables()
-      if (items.length === 0) return
-      const first = items[0]
-      const last = items[items.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      prevFocused?.focus?.()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chooseMode])
-
   const sortText = TEXT_SAMPLES.find((s) => s.id === 'sort')?.text
   const tinyCfg = PRESETS.find((p) => p.name === 'tiny')?.cfg
   const startTour = () => {
     if (sortText) setTrainingText(sortText) // set up the grokking scenario
     if (tinyCfg) setModelConfig(tinyCfg) // tiny converges fast and shows grokking cleanly
     setShowConfig(true) // open the sidebar so the dataset/architecture steps point correctly on mobile
-    dismissChooser()
     setTour(true)
   }
 
   // Deep links for blog "Try it →" CTAs: ?tour=1 drops the reader straight into the
   // sorting dataset + guided grokking tour; ?dataset=sort|jabber|equations just loads a
-  // dataset. Either arrival skips the welcome splash.
+  // dataset. (The welcome popup these used to skip is gone: the landing map at / does its job.)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const wantTour = params.get('tour') === '1'
@@ -174,11 +115,8 @@ export default function App() {
       setTrainingText(sample.text)
       setShowConfig(true)
     }
-    dismissChooser()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  const tile = 'rounded-lg border bg-slate-900 p-3 text-left'
 
   return (
     <div className="flex min-h-screen flex-col font-mono text-sm lg:h-full lg:min-h-0 lg:overflow-hidden">
@@ -215,13 +153,6 @@ export default function App() {
           className="rounded border border-fuchsia-700 bg-fuchsia-900/30 px-2 py-0.5 text-xs text-fuchsia-200 hover:bg-fuchsia-900/60"
         >
           ✨ Guide me
-        </button>
-        <button
-          onClick={() => setChooseMode(true)}
-          title="Show the welcome intro again"
-          className="rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-300 hover:bg-slate-800"
-        >
-          Intro
         </button>
         <details className="relative text-xs text-slate-400">
           <summary className="cursor-pointer select-none rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800">
@@ -274,106 +205,6 @@ export default function App() {
 
       {tour && <Tour steps={TRAIN_TOUR} onClose={() => setTour(false)} />}
 
-      {chooseMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="welcome-title"
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-2xl"
-          >
-            <h2 id="welcome-title" className="text-base font-bold text-sky-300">
-              Welcome to JabberLM
-            </h2>
-            <p className="mt-1 text-xs text-slate-400">
-              A real, tiny language model you can see inside — running entirely in your browser. Where
-              would you like to start?
-            </p>
-            <p className="mt-1 text-[11px] text-slate-400">
-              New here? A good path: <span className="text-emerald-300">New to AI</span> →{' '}
-              <span className="text-sky-300">How it works</span> →{' '}
-              <span className="text-fuchsia-300">Experiment</span>.
-            </p>
-
-            {/* 1 — recommended: use AI more intelligently */}
-            <a
-              href="./explain.html"
-              onClick={dismissChooser}
-              className={tile + ' mt-4 block border-emerald-700 bg-emerald-900/25 hover:bg-emerald-900/45'}
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-emerald-200">New to AI — use it more wisely ★</span>
-                <span className="shrink-0 text-[11px] text-slate-400">~10 min</span>
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Plain language, no maths: how it answers, why it varies, what it costs, and where it goes
-                wrong.
-              </div>
-            </a>
-
-            {/* 2 — understand a transformer */}
-            <a
-              href="./learn.html"
-              onClick={dismissChooser}
-              className={tile + ' mt-2 block border-sky-700 bg-sky-900/25 hover:bg-sky-900/45'}
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-sky-200">Understand a transformer</span>
-                <span className="shrink-0 text-[11px] text-slate-400">~15 min</span>
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Follow one prediction through a real model: tokens → vectors → attention → next-character
-                guess.
-              </div>
-            </a>
-
-            {/* 3 — experiment (stay in the playground) */}
-            <div className={tile + ' mt-2 border-fuchsia-700/60 bg-fuchsia-950/15'}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-fuchsia-200">Experiment with the model</span>
-                <span className="shrink-0 text-[11px] text-slate-400">~5 min</span>
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Generate text and sort numbers here, then train one from scratch and watch it "grok".
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  onClick={dismissChooser}
-                  className="flex-1 rounded border border-slate-600 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700"
-                >
-                  Open the playground →
-                </button>
-                <button
-                  onClick={startTour}
-                  className="flex-1 rounded border border-fuchsia-600 bg-fuchsia-900/50 px-2 py-1 text-[11px] text-fuchsia-100 hover:bg-fuchsia-900/80"
-                >
-                  Guided training tour
-                </button>
-              </div>
-            </div>
-
-            {/* secondary destinations */}
-            <div className="mt-3 text-center text-[11px] text-slate-400">
-              Also:{' '}
-              <a href="./harness.html" onClick={dismissChooser} className="text-sky-400 hover:underline">
-                Tools &amp; agents
-              </a>{' '}
-              ·{' '}
-              <a href="./lab.html" onClick={dismissChooser} className="text-sky-400 hover:underline">
-                Interpretability lab
-              </a>
-            </div>
-
-            <button
-              onClick={dismissChooser}
-              className="mt-4 rounded border border-slate-500 px-4 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
-            >
-              Skip — just let me explore →
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

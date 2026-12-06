@@ -9,12 +9,13 @@ export default defineConfig({
   base: '/',
   build: {
     rollupOptions: {
-      // multi-page: main app, interpretability lab, plain-language explainer, the
+      // multi-page: the landing map (index), the training playground, interpretability lab, plain-language explainer, the
       // "how a transformer works" guided learn page, the tool-use/harness demo, the
       // capstone, the teachers' reference, the glossary, the blog-series index, and
       // `embed` — one demo on its own, for embedding in someone else's site
       input: {
         main: 'index.html',
+        playground: 'playground.html',
         lab: 'lab.html',
         explain: 'explain.html',
         learn: 'learn.html',
