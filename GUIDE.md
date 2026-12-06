@@ -365,7 +365,10 @@ Walk it in order. The sections build on each other.
 10. **Inference economics.** Three demos measuring real in-browser generation speed: model size against
    latency, KV-cache prefill against recompute, and a specialist model against a generalist doing the
    same job. The quantisation sweep runs here too — 32-bit down to 2-bit on the bundled sort model,
-   re-measuring accuracy at each step. The curve holds to 4-bit and collapses at 3.
+   re-measuring accuracy at each step, twice: with evenly spaced values (uniform) and with values placed
+   where the weights are (non-uniform, Lloyd-Max). Uniform holds to 4-bit and collapses at 3;
+   non-uniform keeps 3-bit working. A histogram of one real matrix shows why, and an "effective
+   precision" line puts the result on the scale AWS used for Trainium4.
 11. **What you can't see.** The questions to ask a vendor, and which of them the demos above have just
     shown you how to answer.
 

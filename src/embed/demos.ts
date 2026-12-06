@@ -155,9 +155,11 @@ export const DEMOS: Demo[] = [
   },
   {
     id: 'quantisation',
-    title: 'The precision cliff — shrink a model until it breaks',
+    title: 'The precision cliff — and how smarter rounding moves it',
     source: { label: 'genAI overview', href: './explain.html?section=inference' },
-    frame: { w: 48, h: 32 },
+    // measured after a full run: 45.9rem of content (bars, chart, effective-precision line,
+    // the weight histogram) — plus slack
+    frame: { w: 48, h: 48 },
     font: 'sans',
   },
   {

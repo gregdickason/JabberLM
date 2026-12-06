@@ -149,6 +149,27 @@ export const MEASURED = {
   },
   /** Sort-only model, ascending, held-out. */
   sortOnly: { pct: 97, n: 145, of: 'unseen 3-number sort lists' },
+  /**
+   * Uniform vs non-uniform (Lloyd-Max) weight quantisation of the sort-only model, held-out
+   * sort accuracy (%) and size-weighted EFFECTIVE BITS (½·log2(σ²/MSE) per weight matrix — the
+   * yardstick behind AWS's re:Invent 2026 "effective precision" 78% / 84% / 98% at 4 bits).
+   * Both schemes get the same number of values (2^b − 1); only the spacing differs. Weights
+   * are measured RAW — AWS first mixes theirs to look Gaussian, which is why our percentages
+   * sit below theirs. fp32 is 99% by this path (`sortAccuracy`, greedy, 8 new chars).
+   * Re-measure with scripts/measure-quantisation.ts after any retrain of sort-model.json.
+   */
+  quantisation: {
+    of: 'unseen 3-number sort lists, sort-only model',
+    n: 145,
+    rows: [
+      { bits: 8, uniform: 99, nonuniform: 99, effU: 6.17, effNU: 6.24 },
+      { bits: 6, uniform: 99, nonuniform: 99, effU: 4.13, effNU: 4.33 },
+      { bits: 5, uniform: 97, nonuniform: 99, effU: 3.09, effNU: 3.67 },
+      { bits: 4, uniform: 91, nonuniform: 92, effU: 2.01, effNU: 2.99 },
+      { bits: 3, uniform: 3, nonuniform: 85, effU: 0.92, effNU: 2.01 },
+      { bits: 2, uniform: 0, nonuniform: 1, effU: 0.09, effNU: 1.0 },
+    ],
+  },
   /** Adder: single columns, and whole sums through the harness loop. */
   adderColumns: { pct: 100, n: 200, of: 'single-column addition facts' },
   adderLoop: { pct: 100, n: 0, of: 'whole sums at 4, 6, 10, 15 and 25 digits, through the loop' },

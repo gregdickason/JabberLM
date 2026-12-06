@@ -545,37 +545,47 @@ export const LESSONS: Record<DemoId, Lesson> = {
   },
 
   quantisation: {
-    headline: 'A model shrinks four times over with no measurable loss, and then falls off a cliff.',
+    headline:
+      'A model shrinks four times over with no measurable loss, then falls off a cliff — and how you round decides where the cliff is.',
     model: (
       <>
         The bundled sort-only model — {BUNDLES.sort.params.toLocaleString()} parameters, ascending sorts
         of 3-number lists and nothing else. Each run copies it, rounds every weight matrix to the chosen
         number of bits (LayerNorm and biases stay full precision), and re-measures exact-match accuracy on
-        held-out lists it never trained on. The bars are measured in the browser while the class watches,
-        not read from a table.
+        held-out lists it never trained on. It does that twice per bit width: once with the allowed values
+        spaced evenly (<b>uniform</b>), once with them placed where the weights are (<b>non-uniform</b>,
+        Lloyd-Max). Both get the same number of values, so spacing is the only difference. The bars are
+        measured in the browser while the class watches, not read from a table.
       </>
     ),
     tests: (
       <>
         Why a capable model can run on a laptop or a phone. Weights are stored at 32 bits by default and
-        that precision is largely unnecessary — until, quite abruptly, it is.
+        that precision is largely unnecessary — until, quite abruptly, it is. And the edge is not fixed:
+        smarter rounding moves it, which is what chip makers are now building into hardware.
       </>
     ),
     steps: [
-      { do: 'Press “Quantise & measure”.', see: <>Five rows appear as they are measured: 32, 8, 4, 3, 2 bits, each with its accuracy and how much smaller the model is.</> },
-      { do: 'Compare 32-bit with 8-bit.', see: <>Four times smaller, accuracy essentially unchanged. Ask what else in engineering gives a 4× saving for nothing.</> },
-      { do: 'Read down to 3-bit and 2-bit.', see: <>The bar turns red and the skill is gone. Not a graceful decline — a cliff. Nothing warned that the edge was there.</> },
-      { do: 'Draw the practical conclusion.', see: <>You cannot know where your cliff is without measuring it on your own task. The curve’s shape generalises; the position of the edge does not.</> },
+      { do: 'Press “Quantise & measure both ways”.', see: <>Rows appear as they are measured, 32 down to 2 bits, each with two bars: violet for even spacing, teal for non-uniform.</> },
+      { do: 'Compare 32-bit with 8-bit.', see: <>Four times smaller, accuracy essentially unchanged either way. Ask what else in engineering gives a 4× saving for nothing.</> },
+      { do: 'Read down to 3-bit.', see: <>The violet bar collapses (about {MEASURED.quantisation.rows.find((r) => r.bits === 3)!.uniform}% when we measured it); the teal one, same number of bits, holds (about {MEASURED.quantisation.rows.find((r) => r.bits === 3)!.nonuniform}%). Same storage, different spacing.</> },
+      { do: 'Open the histogram below and switch between 4, 3 and 2 bits.', see: <>Most weights crowd near zero; one outlier stretches the even grid so its values sit in empty space. The teal ticks crowd into the hump instead. Pick another matrix: the effect is smaller where the outlier is milder.</> },
+      { do: 'Read the effective-precision line.', see: <>Of the 4 bits paid for, how many carry information — the measure AWS used for Trainium4 at re:Invent 2026. Ours sit below AWS’s numbers, and the box says why.</> },
+      { do: 'Draw the practical conclusion.', see: <>You cannot know where your cliff is without measuring it on your own task and your own rounding scheme. The curve’s shape generalises; the position of the edge does not.</> },
     ],
     mechanism: (
       <>
         Quantisation maps each weight onto a small grid of values and stores the index. The rounding error
         per weight is tiny and it accumulates through the network — up to a point the computation
-        tolerates, past which the errors dominate.
+        tolerates, past which the errors dominate. Trained weights are bell-shaped with a few outliers, so
+        an evenly spaced grid wastes most of its values on the empty tails. Lloyd-Max (one-dimensional
+        k-means) finds the grid with the least squared error for each matrix; the price is a table of
+        those values per matrix.
       </>
     ),
     questions: [
-      { q: 'Is this what “4-bit” means on a downloadable model?', a: <>Yes, in outline. Production schemes are cleverer — per-block scales, some layers kept at higher precision, calibration on real data — which pushes the cliff further out.</> },
+      { q: 'Is this what “4-bit” means on a downloadable model?', a: <>Yes, in outline. Production schemes add per-block scales, keep some layers at higher precision, use non-uniform formats (NF4 is one), and calibrate on real data — all of which push the cliff further out.</> },
+      { q: 'What did AWS announce?', a: <>Trainium4 decodes a trellis code in hardware: up to 256 weights are rounded <i>together</i>, choosing the best joint pattern, rather than one at a time. AWS says that reaches 98% effective precision at 4 bits. Those are AWS’s own figures; the demo shows the step before it (non-uniform, one weight at a time), not the trellis itself.</> },
       { q: 'Does it get faster too?', a: <>Usually, because less memory has to move. On this tiny model the point is the size axis; at real scale memory bandwidth is the thing you are buying back.</> },
       { q: 'Why does a task this simple break so sharply?', a: <>Sorting is exact: an answer is right or it is not, so partial degradation shows up as a collapse. A fluency task would have shown a gentler slide and hidden the same damage.</> },
     ],

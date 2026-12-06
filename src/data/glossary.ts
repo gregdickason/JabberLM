@@ -421,8 +421,16 @@ export const TERMS: Term[] = [
     term: 'Quantisation',
     group: 'Cost and serving',
     short:
-      'Storing the model’s numbers with less precision so it takes less memory and runs faster. Quality holds up surprisingly far, then falls off a cliff.',
+      'Storing the model’s numbers with less precision so it takes less memory and runs faster. Quality holds up surprisingly far, then falls off a cliff. Where the cliff sits depends on how you round: see non-uniform quantisation.',
     see: { label: 'watch the cliff', href: './explain.html?section=inference' },
+  },
+  {
+    id: 'nonuniform-quantisation',
+    term: 'Non-uniform quantisation',
+    group: 'Cost and serving',
+    short:
+      'Rounding to a set of allowed values placed where the weights actually are (close together near zero, far apart in the tails) instead of evenly spaced. Same number of values, much less rounding error. On our sort model it keeps 3-bit working where even spacing collapses.',
+    see: { label: 'compare both', href: './explain.html?section=inference' },
   },
   {
     id: 'moe',

@@ -323,9 +323,21 @@ demo (a curated GloVe subset — `public/word-vectors.json` + `src/explain/embed
 `cosine`/`nearest`/`analogy`/`embedText`, unit-tested) with nearest-neighbour search, live analogies
 (king−man+woman≈queen) and a 2-D PCA map (`pca2` + `Scatter`); a **RAG** demo (`RagDemo.tsx`) doing exact
 lookup + semantic retrieval over a tiny doc store, reusing those vectors; and a **quantisation** demo
-(`src/interp/quantization.ts` — `quantiseModel` quantise→dequantises a throwaway `deserialize` copy,
-weight matrices only, LayerNorm/biases stay fp32; `modelBytes` for the size axis) that sweeps 32→2 bits
-and re-measures `sortAccuracy` (the curve holds, then falls off a cliff).
+(`src/interp/quantization.ts` — `quantiseModel(model, bits, scheme)` quantise→dequantises a throwaway
+`deserialize` copy, weight matrices only, LayerNorm/biases stay fp32; `modelBytes` for the size axis) that
+sweeps 32→2 bits TWO ways and re-measures `sortAccuracy`: **uniform** (even grid to ±maxAbs) and
+**non-uniform** (`lloydMaxLevels`, 1-D k-means per matrix). Both get exactly `levelCount(bits)` = 2^b−1
+values so spacing is the only difference; non-uniform is charged its codebook in `modelBytes`. Lloyd-Max
+runs from TWO starts (quantiles and the uniform grid) and keeps the better: from quantiles alone it
+settles WORSE than uniform at 6 bits (local optimum), and starting from the uniform grid makes "never
+worse than uniform" a guarantee, since Lloyd never increases error. Measured (`MEASURED.quantisation`,
+`scripts/measure-quantisation.ts`): uniform 91→**3%** at 4→3 bits, non-uniform 92→**85%** — the cliff moves
+down a bit. `effectiveBits` = ½·log2(σ²/MSE), size-weighted — AWS's re:Invent 2026 "effective precision"
+yardstick (they quote 78/84/98% at 4 bits for uniform/non-uniform/Trainium4's trellis coding CPTC); ours
+is 50%/75% because our weights are RAW with outliers (L2.W2's max is 14σ) while AWS mixes theirs to look
+Gaussian first. The copy says that, and says the AWS figures are AWS's own. The histogram opens on L2.W2
+BECAUSE it is the most extreme, and says so; a picker shows any other matrix. Trellis coding itself is NOT
+built (needs a Viterbi encoder + a faithful read of arXiv 2611.22019).
 
 The harness page ships a third bundled model, `public/harness-model.json` (`DATASET=harness`,
 `gen:harness`, ~88K params), trained on `buildHarnessCorpusFull()` — single-step
