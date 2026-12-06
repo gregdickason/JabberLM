@@ -1,0 +1,107 @@
+Making models smaller while keeping their quality - lessons from AWS re:invent
+
+Every AI model you use is just a very large pile of numbers which transforms inputs into outputs. They are called weights, and they are everything the model learned in training. A large model has billions or even trillions of them. Each one is a decimal number, typically something like 0.013, stored in either 16 bits (enough for about 65,000 different values) or 32 bits (about 4 billion).
+
+This requires a lot of memory to store and use in calculations.  So if the numbers could be reduced in size the model can use less memory and be faster when calculating answers. 
+Reducing the size of each number is called quantisation.
+
+
+WHAT QUANTISATION IS
+
+Quantisation means storing those numbers with fewer bits: 8, or 4, or fewer still (8 bits gives 256 different values, for example -128 to +127). It is the same trade as saving a photo as a smaller JPEG. You throw away detail and hope nobody notices.
+
+Fewer bits means fewer possible values. 4 bits can only hold 16 different numbers, so every weight gets rounded to the nearest of those 16. Each rounding is a tiny error which can compound through the many layers in a model.
+
+WHY EVERYONE DOES IT
+
+- Memory. A model stored in 4 bits takes a quarter of the space it does at 16. It fits on fewer chips, or on a laptop, or a phone.
+- Speed and cost. To produce each word, the model reads every weight out of memory. That reading is often the slowest part.  Memory management is one of the hardest parts in AI and is the reason behind features like Apple's 'unified memory' and NVIDIA's DGX Spark, whose Grace Blackwell chip shares one 128 GB pool of memory between its CPU and GPU so a large model doesn't have to be copied back and forth.
+
+Fewer bits to move means faster, cheaper answers.
+
+That is why "8-bit" and "4-bit" versions sit next to most open models you can download, and why chip makers compete on low-precision number formats.
+
+THE CATCH
+
+Round too coarsely and the model breaks. On the model I built in JabberLM, going from 32 bits down to 8 changes nothing, and at 3 bits (rounded the usual, evenly spaced way) it is useless.
+
+What does rounding to fewer bits actually do? Take a whole number stored in 8 bits, which can be anything from 0 to 255. The simplest way to squeeze it into 4 bits (0 to 15) is to cross out the last four bits:
+
+[IMAGE: img/same-bits/article/rounding.png]
+
+60 is 00111100 in binary. Keep 0011 and it becomes 3 (60 ÷ 256 × 16 = 3.75, and dropping the bits drops the fraction). Read back, 3 stands for 48: the 60 came back off by 12. 200 is 11001000, keeps 1100, becomes 12, and comes back as 192. Each 4-bit value now has to stand for a band of 16 originals. Real quantisers round to the nearest value rather than always down, and a model's weights are decimals rather than whole numbers, but the idea is the same: a few allowed values, and every weight snapped to one of them.
+
+
+But is there a way to be 'clever' in how you do the roundings?  Rather than consistently across all of the possible range of numbers?
+
+That is what AWS was talking about at re:Invent this week, in a line about Trainium4. Most 4-bit number formats, it said, give you about three bits' worth of precision. Trainium4's gives you nearly all four.
+
+It sounds like a chip spec. It is really a simple idea about how the weights in a model are distributed.  
+
+
+THE DISTRIBUTION
+
+Trained weights are not spread evenly. Most of them crowd close to zero and only a few sit far out. The usual 4-bit format spaces its 16 values evenly from the smallest weight to the largest. That is like a meter line marked evenly every 10 cm when nearly everything you measure is clustered in the middle and is less than a centimetre apart: almost all the marks sit where nothing ever lands.
+
+[IMAGE: img/same-bits/article/distribution.png]
+
+The fix is to put the marks where the measurements are: close together where there are many of them, far apart in the tails. That is non-uniform quantisation. Same number of values, so same storage, placed better.
+
+WHAT AWS ANNOUNCED
+
+AWS described three steps, scoring each by how many of the 4 bits actually carry information:
+
+- Evenly spaced: 78%.
+- Non-uniform: 84%.
+- Trainium4's trellis coding (CPTC): 98%.
+
+The third step stops rounding weights one at a time. It rounds up to 256 of them together, choosing the best pattern for the group. Think of two weights plotted against each other: they form a round cloud, and rounding each one separately lays a square grid over it, wasting the corners. Rounding them together can use a grid that fits the cloud.
+
+The clever part is the decoding. Earlier trellis codes needed a big lookup table or a restrictive shortcut. AWS's version (paper by Muhammed Fatih Balın, arXiv 2611.22019) decodes with two multiplications and a 64-byte table, one decoder for every width from 1 to 6 bits, running in the chip's hardware. AWS also says it shrinks the KV cache, the model's working memory for a conversation, by 3.5x with practically no loss of quality. 
+
+All of those figures are AWS's own, for AWS's models. I haven't seen independent benchmarks yet.
+
+
+I BUILT THE MIDDLE STEP
+
+JabberLM has a model of about 87,000 parameters that does one thing: sorts lists of three numbers. It gets 99% of lists it has never seen right at full precision, which for JabberLM is 32 bits: every weight is stored as a standard 32-bit decimal. I rounded its weights two ways at each bit width (8, 4, 3 and 2 bits), evenly spaced and non-uniform, and re-tested it on the same 145 unseen lists. Both ways get exactly the same number of allowed values. Only the spacing differs.
+
+At 8 bits, nothing changes either way. At 4 bits, both hold: accuracy is 91% evenly spaced, 92% non-uniform. At 3 bits, the evenly spaced model collapses to accuracy of only 3%. The non-uniform one, with the same seven values per weight matrix, keeps 85%.
+
+Same storage. Spacing alone moved the cliff down a whole bit.
+
+WHY EVEN SPACING FAILED SO BADLY
+
+The picture explains it. This is one real weight matrix from the model, 9,216 weights, with each scheme's seven allowed values marked underneath.
+
+One weight sits 14 standard deviations out. The even grid has to stretch to reach it, so only one of its seven values lands where 99% of the weights are. The non-uniform grid puts five there.
+
+That matrix is the most extreme one in the model, and I picked it for the picture because it shows the effect most clearly. You can pick any other matrix on the site; the milder its outlier, the smaller the gap.
+
+[IMAGE: img/same-bits/linkedin/2.png, or the site screenshot img/same-bits/site/histogram-3bit.png]
+
+
+OUR NUMBERS ARE LOWER THAN AWS'S, AND THAT IS THE NEXT LESSON
+
+On the same yardstick at 4 bits, our evenly spaced model uses 50% of its bits and the non-uniform one 75%. AWS quotes 78% and 84%.
+
+The gap is the outliers. AWS first mixes its weights so they look like a smooth bell curve, which tames the extreme values before any rounding happens. I measured ours raw, as trained. AWS also doesn't publish its exact formula; I used the textbook one, which assumes bell-shaped numbers. So the two panels are the same idea, not a like-for-like comparison.
+
+WHAT IT COSTS
+
+Non-uniform values have to be stored somewhere: a small table per weight matrix. At 3 bits that adds half a kilobyte to a 37 KB model. At 8 bits it is a different story: the tables add 20 KB to a 90 KB model and buy nothing, because 8 bits evenly spaced was already lossless.
+
+I have not yet built the trellis step, feel free to update JabberLM and send me the update through a PR!. It needs a search over patterns of weights to encode them so is waiting for another weekend :-)
+
+
+WHY THIS MATTERS AT WORK
+
+"4-bit" sounds like a single thing. It isn't. If someone is selling you a quantised model or cheaper inference, ask:
+
+1. Which format? Evenly spaced, non-uniform, or grouped. Same storage, very different rounding error.
+2. What is the effective precision, and measured on what? How many of the bits you pay for carry information.
+3. Where is the cliff on your task? My model held at 4 bits and broke at 3, or didn't, depending only on how it rounded. You won't know where your edge is without testing your own workload.
+
+
+Try it → Run both sweeps yourself on jabberlm.com (https://jabberlm.com/explain?section=quantisation), then switch the histogram between 4, 3 and 2 bits and watch the even grid run out of marks.
+

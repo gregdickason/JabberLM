@@ -99,6 +99,17 @@ export const POSTS: Post[] = [
     tryIt: { label: 'gate the warehouse agent', href: './capstone.html?section=policy' },
   },
   {
+    n: 4.8,
+    kind: 'dispatch',
+    date: '5 December 2026',
+    part: 4,
+    title: 'Same bits, different spacing',
+    idea: "AWS built non-uniform 4-bit and trellis coding into Trainium4, claiming most 4-bit formats deliver about three bits and theirs nearly four. The middle step on a model you can open: same number of allowed values, placed where the weights are instead of evenly. At 3 bits the sort model goes from 3% to 85%. Why one outlier wastes the even grid, and why our effective precision sits below AWS's.",
+    status: 'draft',
+    tryIt: { label: 'run both sweeps', href: './explain.html?section=quantisation' },
+    embed: 'quantisation',
+  },
+  {
     n: 1,
     part: 1,
     title: 'The smallest possible transformer',

@@ -19,6 +19,7 @@ import EmbeddingsDemo from './EmbeddingsDemo'
 import RagDemo from './RagDemo'
 import GraphDemo from './GraphDemo'
 import QuantizationDemo from './QuantizationDemo'
+import RoundingDiagram from './RoundingDiagram'
 import Governance from './Governance'
 
 // Placeholder shown in a model-driven demo slot while the tiny model is still loading —
@@ -46,6 +47,7 @@ export const SECTIONS = [
   'rag',
   'cost',
   'inference',
+  'quantisation',
   'governance',
 ] as const
 
@@ -422,8 +424,15 @@ export default function ExplainApp() {
             <SpecialistCostDemo />
             <p className="mt-4 font-semibold text-slate-200">2. Don't pay to re-read the context every step.</p>
             <KVCostDemo />
-            <p className="mt-4 font-semibold text-slate-200">3. Shrink the weights themselves.</p>
-            <QuantizationDemo />
+            {/* its own deep link (?section=quantisation): as lever 3 of 3 it sat two demos below
+                where ?section=inference lands, and readers arriving from a post could not find it */}
+            <div id="quantisation" className="scroll-mt-6">
+              <p className="mt-4 font-semibold text-slate-200">3. Shrink the weights themselves.</p>
+              <RoundingDiagram />
+              <div className="mt-3">
+                <QuantizationDemo />
+              </div>
+            </div>
             <p className="mt-4 font-semibold text-slate-200">
               And the lever that works the other way.
             </p>

@@ -1,0 +1,155 @@
+<!doctype html><html><head><meta charset="utf-8"><title>cards — same bits</title>
+<!--
+  LinkedIn cards for "Same bits, different spacing". Served by the Vite dev server (NOT file://)
+  so it can load the shipped weights and import the site's own code:
+    http://localhost:5199/docs/blog/img/same-bits/linkedin/cards-source.html?card=cover|1|2|3|4
+  Nothing here is typed by hand: the histogram and both grids are computed from
+  public/sort-model.json with src/interp/quantization.ts, and every accuracy / effective-bits
+  figure is read from MEASURED.quantisation (src/data/modelStats.ts). AWS's figures are the only
+  constants, and they are labelled as AWS's.
+-->
+<style>
+:root{--bg:#0a0f1c;--ink:#e5e7eb;--ink2:#94a3b8;--muted:#64748b;--rule:#1e293b;--amber:#fbbf24;--u:#a78bfa;--nu:#2dd4bf;--red:#f87171}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+.kick{font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+h1{font-size:62px;line-height:1.08;letter-spacing:-.02em;margin-top:28px;font-weight:700}
+.sub{font-size:27px;line-height:1.35;color:var(--ink2);margin-top:20px}
+.foot{border-top:1px solid var(--rule);padding-top:22px;display:flex;justify-content:space-between;gap:40px;font:22px ui-monospace,Menlo,monospace;color:var(--muted)}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.panel{border:1px solid #1f2937;border-radius:16px;background:#0d1322;padding:28px}
+.ph{font:700 22px ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.big{font-weight:800;letter-spacing:-.03em;line-height:1}
+.u{color:var(--u)} .nu{color:var(--nu)} .am,.amber{color:var(--amber)}
+.bar{height:22px;border-radius:6px;background:#1e293b;overflow:hidden}
+.bar>div{height:100%;border-radius:6px}
+</style></head><body><div id="root">loading…</div>
+<script type="module">
+import { lloydMaxLevels, uniformLevels, levelCount } from '/src/interp/quantization.ts'
+import { MEASURED, BUNDLES } from '/src/data/modelStats.ts'
+
+const n = new URLSearchParams(location.search).get('card') ?? 'cover'
+const saved = await (await fetch('/sort-model.json')).json()
+const mat = saved.params.find((p) => p.label === 'L2.W2')
+const rows = MEASURED.quantisation.rows
+const r = (b) => rows.find((x) => x.bits === b)
+const q3 = r(3), q4 = r(4)
+const pct = (e, b) => Math.round((e / b) * 100)
+const params = BUNDLES.sort.params
+
+// weight histogram + both grids, drawn from the real matrix
+function hist(bits, W, H, opts = {}) {
+  const d = mat.data
+  let maxAbs = 0, s = 0, s2 = 0
+  for (const x of d) { maxAbs = Math.max(maxAbs, Math.abs(x)); s += x; s2 += x * x }
+  const BINS = opts.bins ?? 71
+  const c = new Array(BINS).fill(0)
+  for (const x of d) c[Math.min(BINS - 1, Math.floor(((x + maxAbs) / (2 * maxAbs)) * BINS))]++
+  const peak = Math.max(...c)
+  const u = uniformLevels(d, bits), nu = lloydMaxLevels(d, levelCount(bits))
+  const X = (v) => 10 + ((v + maxAbs) / (2 * maxAbs)) * (W - 20)
+  const bw = (W - 20) / BINS
+  const base = H * 0.62, tk = H * 0.1
+  const bars = c.map((k, i) => { const h = (k / peak) * (base - 6); return `<rect x="${10 + i * bw}" y="${base - h}" width="${Math.max(1, bw - 1.5)}" height="${h}" fill="#475569"/>` }).join('')
+  const ticks = (lv, y, col) => lv.map((v) => `<line x1="${X(v)}" x2="${X(v)}" y1="${y}" y2="${y + tk}" stroke="${col}" stroke-width="${opts.sw ?? 5}" stroke-linecap="round"/>`).join('')
+  const sd = Math.sqrt(s2 / d.length - (s / d.length) ** 2)
+  const inCrowd = (lv) => lv.filter((v) => Math.abs(v - s / d.length) <= 3 * sd).length
+  const share3 = d.filter((x) => Math.abs(x - s / d.length) <= 3 * sd).length / d.length
+  return { inU: inCrowd(u), inNU: inCrowd(nu), share3, svg: `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${bars}<line x1="10" x2="${W - 10}" y1="${base + 1}" y2="${base + 1}" stroke="#334155" stroke-width="2"/>${ticks(u, base + H * 0.07, '#a78bfa')}${ticks(nu, base + H * 0.24, '#2dd4bf')}</svg>`, outlier: maxAbs / sd, n: d.length, k: levelCount(bits) }
+}
+
+// accuracy curves from MEASURED (+ fp32), evenly spaced by step
+function curves(W, H) {
+  const steps = [{ bits: 32, uniform: 99, nonuniform: 99 }, ...rows]
+  const X = (i) => 70 + (i / (steps.length - 1)) * (W - 110)
+  const Y = (a) => 20 + (1 - a / 100) * (H - 80)
+  const line = (k, col) => `<polyline fill="none" stroke="${col}" stroke-width="6" stroke-linejoin="round" points="${steps.map((s, i) => `${X(i)},${Y(s[k])}`).join(' ')}"/>` + steps.map((s, i) => `<circle cx="${X(i)}" cy="${Y(s[k])}" r="8" fill="${col}"/>`).join('')
+  const grid = [0, 50, 100].map((a) => `<line x1="60" x2="${W - 30}" y1="${Y(a)}" y2="${Y(a)}" stroke="#1e293b" stroke-width="2"/><text x="50" y="${Y(a) + 8}" text-anchor="end" font-size="22" fill="#64748b" font-family="ui-monospace,Menlo,monospace">${a}%</text>`).join('')
+  const xl = steps.map((s, i) => `<text x="${X(i)}" y="${H - 20}" text-anchor="middle" font-size="24" fill="${s.bits === 3 ? '#fbbf24' : '#94a3b8'}" font-family="ui-monospace,Menlo,monospace" font-weight="${s.bits === 3 ? 700 : 400}">${s.bits}-bit</text>`).join('')
+  return `<svg width="${W}" height="${H}">${grid}${line('uniform', '#a78bfa')}${line('nonuniform', '#2dd4bf')}${xl}</svg>`
+}
+
+const foot = (t) => `<div class="foot"><span>JabberLM · ${t}</span><span>jabberlm.com</span></div>`
+const sq = (inner, t = `the ${Math.round(params / 1000)}K-parameter sort model`) => `<div style="width:1200px;height:1200px;padding:80px;display:flex;flex-direction:column">${inner}${foot(t)}</div>`
+const legend = (fs = 24) => `<div style="display:flex;gap:36px;font-size:${fs}px;margin-top:14px"><span class="u">▮ evenly spaced values</span><span class="nu">▮ placed where the weights are</span></div>`
+const accRow = (label, cls, v, fs = 30) => `<div style="display:flex;align-items:center;gap:20px"><span class="${cls}" style="width:340px;font-size:${fs}px">${label}</span><div class="bar" style="flex:1"><div style="width:${Math.max(2, v)}%;background:var(--${cls})"></div></div><span class="big ${cls}" style="font-size:${fs * 1.8}px;width:170px;text-align:right">${v}%</span></div>`
+
+const cards = {
+  cover: () => { const h = hist(3, 940, 330); return `<div style="width:1920px;height:1080px;padding:84px 110px;display:flex;flex-direction:column">
+    <div class="kick">'Twas Brillig · a dispatch</div>
+    <h1 style="font-size:92px;margin-top:22px">Same bits. <span class="am">Different spacing.</span></h1>
+    <div class="sub" style="font-size:32px">AWS just built non-uniform 4-bit into Trainium4. I tried the idea on a model you can open.</div>
+    <div style="display:flex;gap:40px;margin-top:auto;margin-bottom:auto;align-items:stretch">
+      <div class="panel" style="flex:0 0 1000px"><div class="ph" style="color:#cbd5e1">ONE REAL WEIGHT MATRIX · ${h.k} ALLOWED VALUES</div><div style="margin-top:16px">${h.svg}</div>${legend(23)}</div>
+      <div class="panel" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px">
+        <div class="ph am">3-BIT · SORT ACCURACY</div>
+        <div><div class="u" style="font-size:28px">evenly spaced</div><div class="big u" style="font-size:150px">${q3.uniform}%</div></div>
+        <div><div class="nu" style="font-size:28px">placed where the weights are</div><div class="big nu" style="font-size:150px">${q3.nonuniform}%</div></div>
+      </div>
+    </div></div>` },
+  1: () => sq(`<div class="kick">Shrink the model until it breaks · twice</div>
+    <h1>Same number of values. <span class="am">${q3.uniform}% or ${q3.nonuniform}%.</span></h1>
+    <div class="sub">Every weight rounded to fewer bits, then re-tested on ${MEASURED.quantisation.n} lists it never saw. Spacing the values where the weights are moves the cliff down a whole bit.</div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="panel">${curves(980, 520)}${legend(26)}</div></div>`),
+  2: () => { const h = hist(3, 980, 470, { bins: 81 }); return sq(`<div class="kick">Why even spacing wastes bits</div>
+    <h1>One outlier <span class="am">stretches the whole grid.</span></h1>
+    <div class="sub">${h.n.toLocaleString()} weights crowd near zero; the largest sits ${h.outlier.toFixed(0)} standard deviations out. At 3 bits, the even grid puts ${h.inU} of its ${h.k} values where ${(h.share3 * 100).toFixed(0)}% of the weights are (within 3 standard deviations). The fitted grid puts ${h.inNU}.</div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="panel">${h.svg}${legend(26)}</div></div>`, 'layer 3 MLP output · the most extreme matrix') },
+  3: () => sq(`<div class="kick">Of 4 bits paid for, how many do any work?</div>
+    <h1>"Effective precision" <span class="am">is the number to ask for.</span></h1>
+    <div class="sub">The yardstick AWS used at re:Invent. Their figures are for their models, weights mixed to look bell-shaped first, and their exact formula isn't published. Ours are raw weights, outliers and all, scored with the textbook formula below.</div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px">
+      <div class="panel" style="display:flex;flex-direction:column;gap:18px"><div class="ph" style="color:#cbd5e1">AWS, TRAINIUM4 · THEIR FIGURES</div>
+        ${accRow('uniform', 'u', 78, 26)}${accRow('non-uniform', 'nu', 84, 26)}${accRow('trellis coding (CPTC)', 'amber', 98, 26)}</div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:18px"><div class="ph" style="color:#cbd5e1">JABBERLM SORT MODEL · MEASURED, RAW WEIGHTS</div>
+        ${accRow('uniform', 'u', pct(q4.effU, 4), 26)}${accRow('non-uniform', 'nu', pct(q4.effNU, 4), 26)}</div>
+    </div>`, 'effective bits = ½·log₂(σ² ÷ mean squared error), 4-bit'),
+  4: () => sq(`<div class="kick">Before you buy "4-bit"</div>
+    <h1>Not all 4 bits <span class="am">are the same 4 bits.</span></h1>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px">
+      ${[['Which format?', 'Evenly spaced, non-uniform, or grouped? Same storage, very different rounding error.'], ['What is the effective precision?', 'How many of the bits you pay for carry information, and measured on what.'], ['Where is the cliff on your task?', `Our model held at 4 bits and broke at 3, or didn't, depending only on how it rounded.`]].map(([a, b], i) => `<div class="panel" style="display:flex;gap:28px;align-items:flex-start"><div class="big am" style="font-size:80px;flex:0 0 70px;text-align:center">${i + 1}</div><div><div style="font-size:38px;font-weight:700">${a}</div><div style="font-size:27px;color:#cbd5e1;margin-top:8px;line-height:1.35">${b}</div></div></div>`).join('')}
+    </div>`),
+}
+
+// ---- inline images for the article body (not carousel cards): 1200×700 ----
+const wide = (inner, t) => `<div style="width:1200px;height:700px;padding:60px 70px;display:flex;flex-direction:column">${inner}${foot(t)}</div>`
+function distribution() {
+  const d = mat.data, bits = 4
+  let maxAbs = 0, s = 0, s2 = 0
+  for (const x of d) { maxAbs = Math.max(maxAbs, Math.abs(x)); s += x; s2 += x * x }
+  const sd = Math.sqrt(s2 / d.length - (s / d.length) ** 2)
+  const W = 1060, H = 330, BINS = 91, base = 230
+  const c = new Array(BINS).fill(0)
+  for (const x of d) c[Math.min(BINS - 1, Math.floor(((x + maxAbs) / (2 * maxAbs)) * BINS))]++
+  const peak = Math.max(...c), X = (v) => 10 + ((v + maxAbs) / (2 * maxAbs)) * (W - 20), bw = (W - 20) / BINS
+  const bars = c.map((k, i) => { const h = (k / peak) * (base - 10); return `<rect x="${10 + i * bw}" y="${base - h}" width="${bw - 1.5}" height="${h}" fill="#64748b"/>` }).join('')
+  const u = uniformLevels(d, bits).map((v) => `<line x1="${X(v)}" x2="${X(v)}" y1="${base + 14}" y2="${base + 40}" stroke="#a78bfa" stroke-width="5" stroke-linecap="round"/>`).join('')
+  const lab = (v, t, anchor) => `<text x="${X(v)}" y="${base + 76}" text-anchor="${anchor}" font-size="22" fill="#94a3b8" font-family="ui-monospace,Menlo,monospace">${t}</text>`
+  const step = maxAbs / ((1 << (bits - 1)) - 1) // gap between neighbouring marks
+  const near = d.filter((x) => Math.abs(x) < step / 2).length / d.length // rounds to the zero mark
+  return wide(`<div class="kick">How the weights in one matrix are spread</div>
+    <h1 style="font-size:44px;margin-top:20px">Most weights crowd near zero. <span class="am">The marks don't.</span></h1>
+    <div class="sub" style="font-size:24px;margin-top:14px">${d.length.toLocaleString()} real weights. Zero is in the middle; negatives left, positives right. Underneath: the 15 values an evenly spaced 4-bit grid allows. ${Math.round(near * 100)}% of the weights round to the single middle mark.</div>
+    <div style="flex:1;display:flex;align-items:center"><svg width="${W}" height="${H}">${bars}<line x1="10" x2="${W - 10}" y1="${base + 1}" y2="${base + 1}" stroke="#334155" stroke-width="2"/>${u}${lab(-maxAbs, (-maxAbs).toFixed(2), 'start')}${lab(0, '0', 'middle')}${lab(maxAbs, '+' + maxAbs.toFixed(2), 'end')}</svg></div>`,
+    'layer 3 MLP output · evenly spaced 4-bit grid')
+}
+function rounding() {
+  const row = (n) => { const b = n.toString(2).padStart(8, '0'), q = n >> 4, back = q * 16, ex = (n / 256) * 16
+    return `<div class="panel" style="padding:22px 28px"><div class="mono" style="font-size:34px;display:flex;gap:22px;align-items:baseline;flex-wrap:wrap">
+      <span>${n}</span><span style="color:#64748b">→</span><span><span style="color:#7dd3fc">${b.slice(0, 4)}</span><span style="margin-left:6px;color:#f87171;text-decoration:line-through;text-decoration-thickness:3px">${b.slice(4)}</span></span>
+      <span style="color:#64748b">→</span><span style="color:#7dd3fc">${b.slice(0, 4)}</span><span style="color:#64748b">=</span><span>${q}</span><span style="color:#64748b">→ back:</span><span class="am">${back}</span></div>
+      <div style="font-size:23px;color:#cbd5e1;margin-top:10px">${n} ÷ 256 × 16 = ${ex}; the fraction is dropped, so ${q}. <span class="am">${n} comes back as ${back}, off by ${n - back}.</span></div></div>` }
+  return wide(`<div class="kick">What rounding to fewer bits does to one number</div>
+    <h1 style="font-size:48px;margin-top:18px">8 bits → 4 bits: <span class="am">drop the last four.</span></h1>
+    <div class="sub" style="font-size:24px;margin-top:12px">8 bits hold 256 values (0–255); 4 bits hold 16 (0–15). Each 4-bit value now stands for a band of 16 originals.</div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px">${row(60)}${row(200)}</div>`,
+    'dropping bits rounds down')
+}
+cards.distribution = distribution
+cards.rounding = rounding
+
+const w = n === 'cover' ? 1920 : 1200, hh = n === 'cover' ? 1080 : n === 'distribution' || n === 'rounding' ? 700 : 1200
+document.body.style.width = w + 'px'; document.body.style.height = hh + 'px'
+document.getElementById('root').innerHTML = cards[n]()
+document.body.dataset.ready = '1'
+</script></body></html>

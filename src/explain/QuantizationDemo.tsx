@@ -30,6 +30,29 @@ const DEFAULT_MATRIX = 'L2.W2'
 type Cell = { acc: number; eff: number; bytes: number }
 type Row = { bits: number; u: Cell; nu?: Cell }
 
+/**
+ * The sweep as measured offline (MEASURED.quantisation, scripts/measure-quantisation.ts), so the
+ * result is on screen when the page loads. It used to appear only after pressing the button,
+ * and with the histogram rendering on load underneath, readers took the histogram for the whole
+ * demo and could not find the cliff. Sizes are computed from the real model, not stored.
+ */
+function measuredRows(s: SavedModel): Row[] {
+  const m = deserialize(s).model
+  const Q = MEASURED.quantisation
+  return BITS.flatMap((bits): Row[] => {
+    if (bits === 32) return [{ bits, u: { acc: Q.fp32, eff: 32, bytes: modelBytes(m, 32) } }]
+    const r = Q.rows.find((x) => x.bits === bits)
+    if (!r) return []
+    return [
+      {
+        bits,
+        u: { acc: r.uniform, eff: r.effU, bytes: modelBytes(m, bits) },
+        nu: { acc: r.nonuniform, eff: r.effNU, bytes: modelBytes(m, bits, 'nonuniform') },
+      },
+    ]
+  })
+}
+
 const q = MEASURED.quantisation.rows.find((r) => r.bits === 3)!
 
 function describe(label: string): string {
@@ -155,6 +178,7 @@ function GridPicture({ saved }: { saved: SavedModel }) {
 
 export default function QuantizationDemo() {
   const [rows, setRows] = useState<Row[]>([])
+  const [live, setLive] = useState(false) // false = the offline measurement is showing
   const [status, setStatus] = useState('loading the model…')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<SavedModel | null>(null)
@@ -170,7 +194,8 @@ export default function QuantizationDemo() {
         if (cancelled) return
         savedRef.current = s
         setSaved(s)
-        setStatus('measure both ways to see the trade-off')
+        setRows(measuredRows(s))
+        setStatus('')
       } catch {
         if (!cancelled) setStatus('could not load the model (public/sort-model.json)')
       }
@@ -184,6 +209,7 @@ export default function QuantizationDemo() {
     const s = savedRef.current
     if (!s) return
     setBusy(true)
+    setLive(true)
     setRows([])
     const held = sortHeldOut()
     const out: Row[] = []
@@ -245,9 +271,18 @@ export default function QuantizationDemo() {
         disabled={busy || !saved}
         className="rounded border border-violet-700 bg-violet-900/40 px-3 py-1 text-xs text-violet-200 hover:bg-violet-900/70 disabled:opacity-50"
       >
-        {busy ? 'measuring…' : rows.length ? 'Measure again' : '▶ Quantise & measure both ways'}
+        {busy ? 'measuring…' : live ? 'Measure again' : '▶ Re-measure it live'}
       </button>
-      {status && <span className="ml-2 text-[11px] text-slate-400">{status}</span>}
+      {status ? (
+        <span className="ml-2 text-[11px] text-slate-400">{status}</span>
+      ) : (
+        !live &&
+        rows.length > 0 && (
+          <span className="ml-2 text-[11px] text-slate-400">
+            showing the measurement we made; press to repeat all of it in your browser (about 30 s)
+          </span>
+        )
+      )}
 
       {rows.length > 0 && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

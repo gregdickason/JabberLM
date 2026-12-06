@@ -161,6 +161,7 @@ export const MEASURED = {
   quantisation: {
     of: 'unseen 3-number sort lists, sort-only model',
     n: 145,
+    fp32: 99,
     rows: [
       { bits: 8, uniform: 99, nonuniform: 99, effU: 6.17, effNU: 6.24 },
       { bits: 6, uniform: 99, nonuniform: 99, effU: 4.13, effNU: 4.33 },

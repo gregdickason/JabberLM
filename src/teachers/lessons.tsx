@@ -554,8 +554,8 @@ export const LESSONS: Record<DemoId, Lesson> = {
         number of bits (LayerNorm and biases stay full precision), and re-measures exact-match accuracy on
         held-out lists it never trained on. It does that twice per bit width: once with the allowed values
         spaced evenly (<b>uniform</b>), once with them placed where the weights are (<b>non-uniform</b>,
-        Lloyd-Max). Both get the same number of values, so spacing is the only difference. The bars are
-        measured in the browser while the class watches, not read from a table.
+        Lloyd-Max). Both get the same number of values, so spacing is the only difference. The page opens on our
+        measurement; one press repeats it in the browser while the class watches.
       </>
     ),
     tests: (
@@ -566,7 +566,7 @@ export const LESSONS: Record<DemoId, Lesson> = {
       </>
     ),
     steps: [
-      { do: 'Press “Quantise & measure both ways”.', see: <>Rows appear as they are measured, 32 down to 2 bits, each with two bars: violet for even spacing, teal for non-uniform.</> },
+      { do: 'Read the rows already on screen, then press “Re-measure it live”.', see: <>The page opens on the measurement we made: 32 down to 2 bits, two bars each, violet for even spacing, teal for non-uniform. Pressing the button repeats all of it in the browser while the class watches (about 30 seconds), and the same numbers come back.</> },
       { do: 'Compare 32-bit with 8-bit.', see: <>Four times smaller, accuracy essentially unchanged either way. Ask what else in engineering gives a 4× saving for nothing.</> },
       { do: 'Read down to 3-bit.', see: <>The violet bar collapses (about {MEASURED.quantisation.rows.find((r) => r.bits === 3)!.uniform}% when we measured it); the teal one, same number of bits, holds (about {MEASURED.quantisation.rows.find((r) => r.bits === 3)!.nonuniform}%). Same storage, different spacing.</> },
       { do: 'Open the histogram below and switch between 4, 3 and 2 bits.', see: <>Most weights crowd near zero; one outlier stretches the even grid so its values sit in empty space. The teal ticks crowd into the hump instead. Pick another matrix: the effect is smaller where the outlier is milder.</> },
