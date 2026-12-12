@@ -193,9 +193,42 @@ export function effectiveBits(original: ArrayLike<number>, quantised: ArrayLike<
 }
 
 /**
+ * A per-matrix bit plan: how many bits each weight matrix gets, by its label (`L0.W1`,
+ * `tokenEmbed`, …). 32 or more means "leave this one at full precision". Mixed precision —
+ * different layers at different widths — is just a plan that isn't constant.
+ */
+export type BitPlan = (label: string) => number
+
+/**
+ * Quantise each weight matrix in place to the bits its plan gives it; LayerNorm gains/biases
+ * and MLP biases always stay fp32. Returns the number of weights quantised and their
+ * size-weighted effective bits (32 when the plan quantises nothing).
+ * Operate on a throwaway copy (e.g. a fresh `deserialize`) — this mutates the model.
+ */
+export function quantiseByPlan(
+  model: Model,
+  plan: BitPlan,
+  scheme: Scheme = 'uniform',
+): { n: number; effBits: number } {
+  let n = 0
+  let eff = 0
+  for (const p of model.params) {
+    if (!isWeightMatrix(p.rows)) continue
+    const bits = plan(p.label)
+    if (bits >= 32) continue
+    const before = Float32Array.from(p.data)
+    if (scheme === 'uniform') quantiseMatrix(p.data, bits)
+    else quantiseMatrixNonUniform(p.data, bits)
+    eff += effectiveBits(before, p.data) * p.size
+    n += p.size
+  }
+  return { n, effBits: n ? eff / n : 32 }
+}
+
+/**
  * Quantise every weight matrix of a model in place to `bits` precision; leaves the
  * LayerNorm gains/biases and MLP biases in fp32. Returns the number of weights quantised
- * and their size-weighted effective bits.
+ * and their size-weighted effective bits. (The constant plan.)
  * Operate on a throwaway copy (e.g. a fresh `deserialize`) — this mutates the model.
  */
 export function quantiseModel(
@@ -203,17 +236,12 @@ export function quantiseModel(
   bits: number,
   scheme: Scheme = 'uniform',
 ): { n: number; effBits: number } {
-  let n = 0
-  let eff = 0
-  for (const p of model.params) {
-    if (!isWeightMatrix(p.rows)) continue
-    const before = bits < 32 ? Float32Array.from(p.data) : null
-    if (scheme === 'uniform') quantiseMatrix(p.data, bits)
-    else quantiseMatrixNonUniform(p.data, bits)
-    if (before) eff += effectiveBits(before, p.data) * p.size
-    n += p.size
+  if (bits >= 32) {
+    let n = 0
+    for (const p of model.params) if (isWeightMatrix(p.rows)) n += p.size
+    return { n, effBits: 32 }
   }
-  return { n, effBits: bits >= 32 ? 32 : eff / n }
+  return quantiseByPlan(model, () => bits, scheme)
 }
 
 /**
@@ -222,10 +250,19 @@ export function quantiseModel(
  * The non-uniform scheme also pays for its codebook: `levelCount(bits)` fp32 values per matrix.
  */
 export function modelBytes(model: Model, bits: number, scheme: Scheme = 'uniform'): number {
+  return modelBytesByPlan(model, () => bits, scheme)
+}
+
+/** `modelBytes` for a per-matrix plan. */
+export function modelBytesByPlan(model: Model, plan: BitPlan, scheme: Scheme = 'uniform'): number {
   let totalBits = 0
   for (const p of model.params) {
-    if (!isWeightMatrix(p.rows)) totalBits += p.size * 32
-    else totalBits += p.size * bits + (scheme === 'nonuniform' && bits < 32 ? levelCount(bits) * 32 : 0)
+    if (!isWeightMatrix(p.rows)) {
+      totalBits += p.size * 32
+      continue
+    }
+    const bits = Math.min(32, plan(p.label))
+    totalBits += p.size * bits + (scheme === 'nonuniform' && bits < 32 ? levelCount(bits) * 32 : 0)
   }
   return totalBits / 8
 }

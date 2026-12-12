@@ -10,6 +10,8 @@ import {
   quantiseMatrixNonUniform,
   uniformLevels,
   effectiveBits,
+  quantiseByPlan,
+  modelBytesByPlan,
 } from '../quantization'
 
 // The accuracy-vs-bits curve on the real sort-model.json is validated offline (8-bit is
@@ -164,5 +166,44 @@ describe('non-uniform at model level', () => {
     const m = new Model(cfg, 1)
     expect(modelBytes(m, 4, 'nonuniform')).toBeGreaterThan(modelBytes(m, 4))
     expect(modelBytes(m, 32, 'nonuniform')).toBe(modelBytes(m, 32))
+  })
+})
+
+describe('per-matrix bit plans (mixed precision)', () => {
+  const cfg = { ...DEFAULT_MODEL_CONFIG, dModel: 16, nHeads: 2, nLayers: 2, contextLen: 16, dFF: 32, vocabSize: 20 }
+  const snapshot = (m: Model) => m.params.map((p) => [...p.data])
+
+  it('a plan that names one matrix changes that matrix and nothing else', () => {
+    const m = new Model(cfg, 1)
+    const before = snapshot(m)
+    quantiseByPlan(m, (label) => (label === 'L1.W2' ? 3 : 32))
+    m.params.forEach((p, i) => {
+      const changed = p.data.some((x, j) => x !== before[i][j])
+      expect(changed).toBe(p.label === 'L1.W2')
+    })
+  })
+
+  it('the constant plan is exactly quantiseModel, both schemes', () => {
+    for (const scheme of ['uniform', 'nonuniform'] as const) {
+      const a = new Model(cfg, 1)
+      const b = new Model(cfg, 1)
+      const ra = quantiseModel(a, 3, scheme)
+      const rb = quantiseByPlan(b, () => 3, scheme)
+      expect(snapshot(a)).toEqual(snapshot(b))
+      expect(ra.effBits).toBeCloseTo(rb.effBits, 10)
+    }
+  })
+
+  it('a plan that quantises nothing reports full precision and full size', () => {
+    const m = new Model(cfg, 1)
+    expect(quantiseByPlan(m, () => 32).effBits).toBe(32)
+    expect(modelBytesByPlan(m, () => 32)).toBe(modelBytes(m, 32))
+  })
+
+  it('size follows the plan: one matrix at 4 bits is between all-4 and none', () => {
+    const m = new Model(cfg, 1)
+    const one = modelBytesByPlan(m, (l) => (l === 'L0.W1' ? 4 : 32))
+    expect(one).toBeLessThan(modelBytes(m, 32))
+    expect(one).toBeGreaterThan(modelBytes(m, 4))
   })
 })

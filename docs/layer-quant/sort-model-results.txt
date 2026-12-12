@@ -1,0 +1,120 @@
+
+public/sort-model.json · 145 held-out lists · fp32 accuracy 99% · 20 matrices, 86,064 weights
+(each run ≈ 2.6s; one list = 0.69 points)
+
+EXP 1a — quantise ONE matrix, everything else fp32. Accuracy (%) at 4/3/2 bits.
+matrix        size  max/σ   uniform 4/3/2     non-uniform 4/3/2
+tokenEmbed     816    3.0     97   89    3       97   97   50
+posEmbed      2304    5.9     97   77    0       98   98   33
+L0.Wq         2304    5.4     99   95    2       99   98   90
+L0.Wk         2304    5.1     97   94    6       97   99   95
+L0.Wv         2304    5.1     98   99   14       99   97   87
+L0.Wo         2304    5.0     99   99    1       99   98   94
+L0.W1         9216    4.5     99   97    3       99   99   92
+L0.W2         9216    5.8     99   96    0       99   98   82
+L1.Wq         2304    5.3     99   99   88       99   99   99
+L1.Wk         2304    5.9     99   99   90       99   99   98
+L1.Wv         2304    4.4     99   99   63       99   98   96
+L1.Wo         2304    4.3     99   99   79       99   99   90
+L1.W1         9216    4.8     99   99   96       99   99   99
+L1.W2         9216    9.0     99   98   96       99   99   99
+L2.Wq         2304    4.9     99   99   97       99   99   99
+L2.Wk         2304    5.1     99   99   92       99   99   99
+L2.Wv         2304    4.4     99   99   99       99   99   98
+L2.Wo         2304    4.3     99   99   98       99   99   99
+L2.W1         9216    6.8     99   99   66       99   98   99
+L2.W2         9216   14.1     99   53   14       99   99   99
+
+EXP 1b — quantise ONE group, everything else fp32. Accuracy (%) at 4/3/2 bits.
+group                    weights   uniform 4/3/2     non-uniform 4/3/2
+L0 attention                9216     98   85    0       98   96    5
+L0 MLP                     18432     99   94    0       99   98   70
+L1 attention                9216     99   99   30       99   99   68
+L1 MLP                     18432     99   99   96       99   99   99
+L2 attention                9216     99   98   94       99   99   98
+L2 MLP                     18432    100   54   14       99   98   99
+token embed (+output)        816     97   89    3       97   97   50
+position embed              2304     97   77    0       98   98   33
+
+EXP 2 — everything at 3-bit uniform, then keep ONE group at fp32.
+protect nothing             3%
+L0 attention               19%   (11% of the weights kept at fp32)
+L0 MLP                      0%   (21% of the weights kept at fp32)
+L1 attention                3%   (11% of the weights kept at fp32)
+L1 MLP                      7%   (21% of the weights kept at fp32)
+L2 attention                3%   (11% of the weights kept at fp32)
+L2 MLP                     23%   (21% of the weights kept at fp32)
+token embed (+output)       1%   (1% of the weights kept at fp32)
+position embed             10%   (3% of the weights kept at fp32)
+
+EXP 2 — everything at 2-bit nonuniform, then keep ONE group at fp32.
+protect nothing             1%
+L0 attention               26%   (11% of the weights kept at fp32)
+L0 MLP                      0%   (21% of the weights kept at fp32)
+L1 attention                1%   (11% of the weights kept at fp32)
+L1 MLP                      1%   (21% of the weights kept at fp32)
+L2 attention                3%   (11% of the weights kept at fp32)
+L2 MLP                      3%   (21% of the weights kept at fp32)
+token embed (+output)       1%   (1% of the weights kept at fp32)
+position embed              0%   (3% of the weights kept at fp32)
+
+EXP 3 — average 3 bits per weight, uniform.
+even (all 3)                  3%  avg 3.00b  37.0 KB   3b: 20 matrices
+by measured sensitivity*      0%  avg 3.00b  37.0 KB   8b: posEmbed L0.Wo L0.W2 | 3b: tokenEmbed L0.Wq | 2b: 15 matrices
+by outlier ratio              0%  avg 3.00b  37.0 KB   8b: L2.W2 | 4b: L1.W2 | 3b: tokenEmbed posEmbed L2.W1 | 2b: 15 matrices
+random order, seed 1          0%  avg 3.00b  37.0 KB   8b: L0.W1 L2.Wk | 4b: L2.Wq | 3b: tokenEmbed L1.Wk L1.W1 | 2b: 14 matrices
+random order, seed 2          0%  avg 3.00b  37.0 KB   8b: L0.W1 L1.Wv L1.Wo | 3b: tokenEmbed L0.Wq | 2b: 15 matrices
+random order, seed 3          0%  avg 2.99b  36.9 KB   8b: tokenEmbed L0.W2 L2.Wo | 3b: L1.Wo L2.W1 | 2b: 15 matrices
+
+EXP 3 — average 3 bits per weight, nonuniform.
+even (all 3)                 85%  avg 3.00b  37.5 KB   3b: 20 matrices
+by measured sensitivity*     29%  avg 2.99b  40.3 KB   8b: tokenEmbed posEmbed L0.W2 | 6b: L0.Wv | 3b: L0.Wq | 2b: 15 matrices
+by outlier ratio              1%  avg 3.00b  38.3 KB   8b: L2.W2 | 4b: L1.W2 | 3b: tokenEmbed posEmbed L2.W1 | 2b: 15 matrices
+random order, seed 1          1%  avg 3.00b  39.3 KB   8b: L0.W1 L2.Wk | 4b: L2.Wq | 3b: tokenEmbed L1.Wk L1.W1 | 2b: 14 matrices
+random order, seed 2          1%  avg 3.00b  40.2 KB   8b: L0.W1 L1.Wv L1.Wo | 3b: tokenEmbed L0.Wq | 2b: 15 matrices
+random order, seed 3          0%  avg 2.99b  40.1 KB   8b: tokenEmbed L0.W2 L2.Wo | 3b: L1.Wo L2.W1 | 2b: 15 matrices
+
+EXP 3 — average 4 bits per weight, uniform.
+even (all 4)                 91%  avg 4.00b  47.5 KB   4b: 20 matrices
+by measured sensitivity*     81%  avg 3.98b  47.3 KB   8b: tokenEmbed posEmbed L0.Wq L0.Wk L2.W2 | 3b: 15 matrices
+by outlier ratio             41%  avg 4.00b  47.5 KB   8b: L2.W2 | 6b: L1.W2 | 4b: tokenEmbed posEmbed L2.W1 | 3b: 15 matrices
+random order, seed 1          0%  avg 4.00b  47.5 KB   8b: L0.W1 L2.Wk | 6b: L1.W1 | 4b: tokenEmbed | 3b: 16 matrices
+random order, seed 2         13%  avg 4.00b  47.5 KB   8b: L0.Wq L0.W1 L1.Wv L1.Wo | 4b: tokenEmbed L0.Wv L2.Wk | 3b: 13 matrices
+random order, seed 3         12%  avg 3.98b  47.3 KB   8b: tokenEmbed L0.W2 L1.Wo L2.Wo | 4b: posEmbed L2.W1 | 3b: 14 matrices
+
+EXP 3 — average 4 bits per weight, nonuniform.
+even (all 4)                 92%  avg 4.00b  48.6 KB   4b: 20 matrices
+by measured sensitivity*     98%  avg 3.98b  51.8 KB   8b: tokenEmbed posEmbed L0.Wv L2.W1 | 4b: L0.Wq L0.W2 | 3b: 14 matrices
+by outlier ratio             88%  avg 4.00b  49.3 KB   8b: L2.W2 | 6b: L1.W2 | 4b: tokenEmbed posEmbed L2.W1 | 3b: 15 matrices
+random order, seed 1         85%  avg 4.00b  50.2 KB   8b: L0.W1 L2.Wk | 6b: L1.W1 | 4b: tokenEmbed | 3b: 16 matrices
+random order, seed 2         91%  avg 4.00b  52.0 KB   8b: L0.Wq L0.W1 L1.Wv L1.Wo | 4b: tokenEmbed L0.Wv L2.Wk | 3b: 13 matrices
+random order, seed 3         95%  avg 3.98b  51.8 KB   8b: tokenEmbed L0.W2 L1.Wo L2.Wo | 4b: posEmbed L2.W1 | 3b: 14 matrices
+
+EXP 3b — average 3 bits per weight, uniform: gentler mixes.
+even (all 3)                      3%  avg 3.00b  37.0 KB   3b: 20 matrices
+capped greedy by sensitivity*    11%  avg 2.98b  36.8 KB   4b: 10 matrices | 2b: 10 matrices
+depth taper (by hand)             5%  avg 2.86b  35.5 KB   8b: tokenEmbed posEmbed | 4b: L0.Wq L0.Wk L0.Wv L0.Wo L0.W1 L0.W2 | 2b: 12 matrices
+embeddings 8, rest even           1%  avg 3.18b  38.9 KB   8b: tokenEmbed posEmbed | 3b: 18 matrices
+
+EXP 3b — average 3 bits per weight, nonuniform: gentler mixes.
+even (all 3)                     85%  avg 3.00b  37.5 KB   3b: 20 matrices
+capped greedy by sensitivity*    76%  avg 2.98b  37.6 KB   4b: 13 matrices | 2b: 7 matrices
+depth taper (by hand)            76%  avg 2.86b  38.0 KB   8b: tokenEmbed posEmbed | 4b: L0.Wq L0.Wk L0.Wv L0.Wo L0.W1 L0.W2 | 2b: 12 matrices
+embeddings 8, rest even          94%  avg 3.18b  41.3 KB   8b: tokenEmbed posEmbed | 3b: 18 matrices
+
+EXP 3b — average 4 bits per weight, uniform: gentler mixes.
+even (all 4)                     91%  avg 4.00b  47.5 KB   4b: 20 matrices
+capped greedy by sensitivity*    86%  avg 3.99b  47.4 KB   6b: 7 matrices | 3b: 13 matrices
+depth taper (by hand)            47%  avg 3.82b  45.6 KB   8b: tokenEmbed posEmbed | 5b: L0.Wq L0.Wk L0.Wv L0.Wo L0.W1 L0.W2 | 3b: 12 matrices
+embeddings 8, rest even          99%  avg 4.15b  49.0 KB   8b: tokenEmbed posEmbed | 4b: 18 matrices
+
+EXP 3b — average 4 bits per weight, nonuniform: gentler mixes.
+even (all 4)                     92%  avg 4.00b  48.6 KB   4b: 20 matrices
+capped greedy by sensitivity*    99%  avg 3.99b  49.5 KB   6b: 7 matrices | 3b: 13 matrices
+depth taper (by hand)            99%  avg 3.82b  48.7 KB   8b: tokenEmbed posEmbed | 5b: L0.Wq L0.Wk L0.Wv L0.Wo L0.W1 L0.W2 | 3b: 12 matrices
+embeddings 8, rest even          98%  avg 4.15b  52.0 KB   8b: tokenEmbed posEmbed | 4b: 18 matrices
+
+* chosen from exp 1 on the SAME 145 lists it is scored on, so it flatters itself;
+  "by outlier ratio" needs no test at all, and the random orders are the control.
+
+226 runs · 9.9 min · wrote docs/layer-quant/sort-model-results.json

@@ -338,6 +338,12 @@ is 50%/75% because our weights are RAW with outliers (L2.W2's max is 14σ) while
 Gaussian first. The copy says that, and says the AWS figures are AWS's own. The histogram opens on L2.W2
 BECAUSE it is the most extreme, and says so; a picker shows any other matrix. Trellis coding itself is NOT
 built (needs a Viterbi encoder + a faithful read of arXiv 2611.22019).
+**Per-layer (mixed-precision) quantisation was measured, not shipped** — `quantiseByPlan(model, plan, scheme)`
+gives each matrix its own bits; `scripts/measure-layer-quant.ts` runs it on the sort and three-skill models;
+write-up + raw output in `docs/layer-quant/`. Finding: parts differ a lot (embeddings + first layer fragile;
+outliers are a separate cause non-uniform fixes), but the only mix that won in both models is "embeddings at
+8 bits, rest even"; cleverer allocations were model-specific and random ones worse than even. Deliberately
+no site change.
 
 The harness page ships a third bundled model, `public/harness-model.json` (`DATASET=harness`,
 `gen:harness`, ~88K params), trained on `buildHarnessCorpusFull()` — single-step
